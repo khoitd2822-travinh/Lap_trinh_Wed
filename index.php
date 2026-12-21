@@ -11,6 +11,14 @@ if ($page === 'menu') {
     MenuController::index();
     exit;
 }
+// Mọi trang bắt đầu bằng "admin_" chỉ dành cho tài khoản quản lý
+if (str_starts_with($page, 'admin_')) {
+    $user = current_user();
+    if (!$user || $user['role_code'] !== 'admin') {
+        http_response_code(403);
+        exit('Bạn không có quyền vào trang này. <a href="login.php">Đăng nhập</a>');
+    }
+}
 if ($page === 'menu_detail') {
     MenuController::detail();
     exit;
@@ -42,7 +50,9 @@ if ($page === 'admin_reviews') {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
         && hash_equals($_SESSION['token'], (string) ($_POST['token'] ?? ''))) {
-        Review::delete((int) ($_POST['delete'] ?? 0));
+                // Duyệt hoặc xóa tùy nút được bấm
+        if (isset($_POST['approve'])) Review::approve((int) $_POST['approve']);
+        else Review::delete((int) ($_POST['delete'] ?? 0));
         header('Location: index.php?page=admin_reviews');
         exit;
     }
@@ -55,6 +65,12 @@ if ($page === 'admin_reviews') {
 if ($page === 'admin_promo') {
     require_once __DIR__ . '/controllers/AdminPromoController.php';
     AdminPromoController::index();
+    exit;
+}
+// Trang admin quản lý kho
+if ($page === 'admin_inventory') {
+    require_once __DIR__ . '/controllers/InventoryController.php';
+    InventoryController::index();
     exit;
 }
 

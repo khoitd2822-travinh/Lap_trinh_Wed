@@ -50,8 +50,8 @@ class AdminMenuController
                 $info = $file['error'] === UPLOAD_ERR_OK ? getimagesize($file['tmp_name']) : false;
                 $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime'] ?? ''] ?? null;
                 if ($ext) {
-                    $image = bin2hex(random_bytes(8)) . '.' . $ext; // đặt tên mới cho an toàn
-                    if (!move_uploaded_file($file['tmp_name'], __DIR__ . '/../assets/images/' . $image)) {
+                    $image = 'assets/images/' . bin2hex(random_bytes(8)) . '.' . $ext;
+                    if (!move_uploaded_file($file['tmp_name'], __DIR__ . '/../' . $image)) {
                         $image = null;
                         $error = 'Không lưu được ảnh.';
                     }

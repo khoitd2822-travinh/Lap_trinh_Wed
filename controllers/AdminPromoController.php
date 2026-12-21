@@ -17,21 +17,23 @@ class AdminPromoController
                 Promotion::toggle((int) $_POST['toggle']);
             } else {
                 $code = strtoupper(trim($_POST['code'] ?? ''));
-                $type = ($_POST['type'] ?? '') === 'percent' ? 'percent' : 'fixed';
-                $value = (float) ($_POST['value'] ?? 0);
+                $title = trim($_POST['title'] ?? '');
+                $type = ($_POST['type'] ?? '') === 'percent' ? 'percent' : 'amount';
+                $value = (int) ($_POST['value'] ?? 0);
+                $start = $_POST['start'] ?? '';
+                $end = $_POST['end'] ?? '';
 
                 // Kiểm tra dữ liệu trước khi lưu
-                if ($code === '' || $value <= 0 || ($type === 'percent' && $value > 100)) {
-                    $error = 'Mã hoặc mức giảm không hợp lệ.';
+                if ($code === '' || $title === '' || $value <= 0 || ($type === 'percent' && $value > 100)) {
+                    $error = 'Mã, tên hoặc mức giảm không hợp lệ.';
+                } elseif ($start === '' || $end === '' || $end < $start) {
+                    $error = 'Ngày bắt đầu và kết thúc không hợp lệ.';
                 } elseif (in_array($code, array_column(Promotion::all(), 'code'), true)) {
                     $error = 'Mã này đã có.';
                 } else {
-                    Promotion::create([
-                        $code, $type, $value,
-                        max(0, (float) ($_POST['min'] ?? 0)),
-                        (int) ($_POST['max'] ?? 0) ?: null, // trống = không giới hạn
-                        empty($_POST['end']) ? null : $_POST['end'] . ' 23:59:59',
-                    ]);
+                    Promotion::create([$code, $title, $type, $value,
+                        max(0, (int) ($_POST['min'] ?? 0)), $start, $end,
+                        (int) ($_POST['max'] ?? 0) ?: null]); // trống = không giới hạn
                 }
             }
             if ($error === '') {

@@ -110,7 +110,7 @@ class MenuItem
     public static function update(int $id, string $name, int $cat, float $price, string $desc, ?string $image): void
     {
         db()->prepare('UPDATE menu_items SET name = ?, category_id = ?, price = ?,
-            description = ?, image = COALESCE(?, image) WHERE id = ?')
+            description = ?, image_url = COALESCE(?, image_url) WHERE id = ?')
             ->execute([$name, $cat, $price, $desc, $image, $id]);
     }
 }

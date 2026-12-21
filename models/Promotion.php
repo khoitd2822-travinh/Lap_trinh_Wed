@@ -4,27 +4,21 @@ class Promotion
     /** Khuyến mãi đang còn hiệu lực. */
     public static function active(): array
     {
-        // Ngày để trống (NULL) nghĩa là không giới hạn thời gian
-        $sql = 'SELECT * FROM promotions
-                WHERE is_active = 1
-                  AND (starts_at IS NULL OR starts_at <= NOW())
-                  AND (ends_at IS NULL OR ends_at >= NOW())
-                  AND (max_uses IS NULL OR used_count < max_uses)
-                ORDER BY ends_at ASC';
-        return db()->query($sql)->fetchAll();
+        return db()->query('SELECT * FROM promotions
+            WHERE is_active = 1 AND CURDATE() BETWEEN start_date AND end_date
+              AND (usage_limit IS NULL OR used_count < usage_limit)
+            ORDER BY end_date')->fetchAll();
     }
-        /** Tìm mã còn hiệu lực, không có thì trả về null. */
+
+    /** Tìm mã còn hiệu lực, không có thì trả về null. */
     public static function findValid(string $code): ?array
     {
-        $stmt = db()->prepare('SELECT * FROM promotions
-            WHERE code = ? AND is_active = 1
-              AND (starts_at IS NULL OR starts_at <= NOW())
-              AND (ends_at IS NULL OR ends_at >= NOW())
-              AND (max_uses IS NULL OR used_count < max_uses)');
-        $stmt->execute([$code]);
-        return $stmt->fetch() ?: null;
+        foreach (self::active() as $promo) {
+            if ($promo['code'] === $code) return $promo;
+        }
+        return null;
     }
-        /** Tất cả mã, mới nhất trước (cho admin). */
+        /** Tất cả mã (cho admin). */
     public static function all(): array
     {
         return db()->query('SELECT * FROM promotions ORDER BY id DESC')->fetchAll();
@@ -33,8 +27,8 @@ class Promotion
     /** Thêm mã mới. */
     public static function create(array $data): void
     {
-        db()->prepare('INSERT INTO promotions (code, discount_type, discount_value, min_order_amount, max_uses, ends_at)
-            VALUES (?, ?, ?, ?, ?, ?)')->execute($data);
+        db()->prepare('INSERT INTO promotions (code, title, discount_type, discount_value,
+            min_order, start_date, end_date, usage_limit) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute($data);
     }
 
     /** Bật/tắt mã. */

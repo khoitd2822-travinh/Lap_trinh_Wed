@@ -3,6 +3,8 @@
 <html lang="vi">
 <head><meta charset="utf-8"><title>Quản lý món</title></head>
 <body>
+        <!-- Thanh menu admin -->
+    <?php require __DIR__ . '/../layouts/admin_nav.php'; ?>
     <h1>Quản lý món</h1>
 
     <!-- Thêm món mới -->

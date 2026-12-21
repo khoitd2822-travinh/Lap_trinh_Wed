@@ -25,15 +25,15 @@ class MenuController
         if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         $_SESSION['token'] ??= bin2hex(random_bytes(16));
 
-        // Khách gửi đánh giá
+                // Chỉ người đã đăng nhập mới gửi được đánh giá
+        $user = current_user();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!hash_equals($_SESSION['token'], (string) ($_POST['token'] ?? ''))) exit('Phiên không hợp lệ.');
-            $name = mb_substr(trim($_POST['reviewer'] ?? ''), 0, 100);
             $rating = (int) ($_POST['rating'] ?? 0);
-            if ($name !== '' && $rating >= 1 && $rating <= 5) {
-                Review::add((int) $item['id'], $name, $rating, trim($_POST['comment'] ?? ''));
+            if ($user && $rating >= 1 && $rating <= 5) {
+                Review::add((int) $user['id'], (int) $item['id'], $rating, trim($_POST['comment'] ?? ''));
             }
-            header('Location: index.php?page=menu_detail&id=' . (int) $item['id']);
+            header('Location: index.php?page=menu_detail&id=' . (int) $item['id'] . '&sent=1');
             exit;
         }
 

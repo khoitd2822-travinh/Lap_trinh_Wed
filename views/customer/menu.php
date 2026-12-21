@@ -1,29 +1,33 @@
-<!-- Giao diện danh sách món -->
-<!doctype html>
-<html lang="vi">
-<head><meta charset="utf-8"><title>Thực đơn</title></head>
-<body>
-    <h1>Thực đơn</h1>
+<?php
+// Dùng chung thanh menu của nhóm
+$pageTitle = 'Thực đơn';
+require __DIR__ . '/../layouts/header.php';
+?>
+<div class="container mt-4">
+    <h1 class="section-title">Thực đơn</h1>
+    <a href="index.php?page=cart">🛒 Xem giỏ hàng</a>
 
-    <!-- Tìm và lọc, không cần nút Tìm -->
-    <input id="q" placeholder="Tìm tên món">
-    <select id="cat">
-        <option value="0">Tất cả</option>
-        <?php foreach ($categories as $c): ?>
-            <option value="<?= (int) $c['id'] ?>"><?= e($c['name']) ?></option>
-        <?php endforeach; ?>
-    </select>
+    <!-- Tìm và lọc món -->
+    <div class="my-3">
+        <input id="q" placeholder="Tìm tên món">
+        <select id="cat">
+            <option value="0">Tất cả</option>
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= (int) $c['id'] ?>"><?= e($c['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
 
     <p id="empty" hidden>Không tìm thấy món nào.</p>
 
-    <!-- Mỗi món kèm tên và mã danh mục để JavaScript lọc -->
+    <!-- Danh sách món -->
     <?php foreach ($items as $item): ?>
         <div class="item" data-name="<?= e($item['name']) ?>" data-cat="<?= (int) $item['category_id'] ?>">
-            <h3><a href="index.php?page=menu_detail&id=<?= (int) $item['id'] ?>"><?= e($item['name']) ?></a></h3>
-            <p><?= e($item['category_name']) ?> - <?= number_format((float) $item['price'], 0, ',', '.') ?> đ</p>
+            <h5><a href="index.php?page=menu_detail&id=<?= (int) $item['id'] ?>"><?= e($item['name']) ?></a></h5>
+            <p><?= e($item['category_name']) ?> - <?= format_price($item['price']) ?></p>
         </div>
     <?php endforeach; ?>
+</div>
 
-    <script src="assets/js/menu.js"></script>
-</body>
-</html>
+<script src="assets/js/menu.js"></script>
+<?php require __DIR__ . '/../layouts/footer.php'; ?>

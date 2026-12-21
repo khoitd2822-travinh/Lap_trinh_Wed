@@ -23,15 +23,13 @@
                                 ? 'Giảm ' . (int) $p['discount_value'] . '%'
                                 : 'Giảm ' . format_price($p['discount_value']) ?>
                         </span>
-                        <h5>Ưu đãi <?= e($p['code']) ?></h5>
+                        <h5><?= e($p['title']) ?></h5>
                         <p class="mb-1 small">Mã: <strong><?= e($p['code']) ?></strong></p>
                         <p class="mb-0 small text-muted">
                             <!-- ends_at để trống nghĩa là không giới hạn -->
-                            <?= empty($p['ends_at'])
-                                ? 'Không giới hạn thời gian'
-                                : 'Đến hết ' . date('d/m/Y', strtotime($p['ends_at'])) ?>
-                            <?php if ((float) $p['min_order_amount'] > 0): ?>
-                                &middot; Đơn từ <?= format_price($p['min_order_amount']) ?>
+                            Đến hết <?= date('d/m/Y', strtotime($p['end_date'])) ?>
+                            <?php if ((float) $p['min_order'] > 0): ?>
+                                &middot; Đơn từ <?= format_price($p['min_order']) ?>
                             <?php endif; ?>
                         </p>
                     </div>
@@ -51,9 +49,8 @@
             <?php foreach ($featured as $item): ?>
                 <div class="col-sm-6 col-lg-4">
                     <div class="card dish-card h-100">
-                        <?php if (!empty($item['image']) && is_file(__DIR__ . '/../../assets/images/' . $item['image'])): ?>
-                            <img src="assets/images/<?= e($item['image']) ?>" class="card-img-top dish-img" alt="<?= e($item['name']) ?>">
-                        <?php else: ?>
+                        <?php if (!empty($item['image_url'])): ?>
+                            <img src="<?= e($item['image_url']) ?>" class="card-img-top dish-img" alt="<?= e($item['name']) ?>">
                             <div class="dish-img dish-placeholder">🍽️</div>
                         <?php endif; ?>
                         <div class="card-body d-flex flex-column">
