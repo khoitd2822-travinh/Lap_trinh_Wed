@@ -1,6 +1,7 @@
 -- =====================================================
 -- CSDL: Website quản lý nhà hàng tích hợp chatbot
 -- MySQL 8 (chạy tự động khi dựng Docker lần đầu)
+-- CHỈ BẠN A SỬA FILE NÀY. Cần thêm bảng/cột thì nhắn A.
 -- =====================================================
 SET NAMES utf8mb4;
 
@@ -42,6 +43,7 @@ CREATE TABLE staff_shifts (
 CREATE TABLE categories (
     id         INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
     name       VARCHAR(80) NOT NULL,
+    slug       VARCHAR(120) NOT NULL UNIQUE,
     sort_order INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
@@ -55,6 +57,8 @@ CREATE TABLE menu_items (
     is_vegetarian TINYINT(1) NOT NULL DEFAULT 0,
     is_available  TINYINT(1) NOT NULL DEFAULT 1,
     is_featured   TINYINT(1) NOT NULL DEFAULT 0,
+    avg_rating    DECIMAL(3,2) NOT NULL DEFAULT 0,
+    rating_count  INT UNSIGNED NOT NULL DEFAULT 0,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id)
 ) ENGINE=InnoDB;
@@ -74,6 +78,16 @@ CREATE TABLE menu_item_ingredients (
     qty_used      DECIMAL(10,2) NOT NULL,
     PRIMARY KEY (menu_item_id, ingredient_id),
     FOREIGN KEY (menu_item_id)  REFERENCES menu_items(id) ON DELETE CASCADE,
+    FOREIGN KEY (ingredient_id) REFERENCES ingredients(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE inventory_transactions (
+    id            INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    ingredient_id INT UNSIGNED NOT NULL,
+    type          ENUM('in','out','adjust') NOT NULL,
+    qty           DECIMAL(10,2) NOT NULL,
+    note          VARCHAR(255),
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ingredient_id) REFERENCES ingredients(id)
 ) ENGINE=InnoDB;
 
@@ -225,10 +239,13 @@ INSERT INTO roles (code, name) VALUES
     ('kitchen',  'Nhân viên bếp'),
     ('admin',    'Quản lý');
 
--- Tài khoản mẫu: tạo bằng lệnh database/create_user.php (xem hướng dẫn tuần 2)
+-- Tài khoản mẫu: tạo bằng lệnh database/create_user.php
 
-INSERT INTO categories (name, sort_order) VALUES
-    ('Khai vị', 1), ('Món chính', 2), ('Tráng miệng', 3), ('Đồ uống', 4);
+INSERT INTO categories (name, slug, sort_order) VALUES
+    ('Khai vị',     'khai-vi',     1),
+    ('Món chính',   'mon-chinh',   2),
+    ('Tráng miệng', 'trang-mieng', 3),
+    ('Đồ uống',     'do-uong',     4);
 
 INSERT INTO menu_items (category_id, name, description, price, is_vegetarian, is_featured) VALUES
     (1, 'Gỏi cuốn tôm thịt',   'Gỏi cuốn tươi với nước chấm đậu phộng', 45000, 0, 1),
@@ -236,6 +253,7 @@ INSERT INTO menu_items (category_id, name, description, price, is_vegetarian, is
     (2, 'Cơm gà nướng',        'Gà nướng mật ong, cơm trắng, canh', 75000, 0, 1),
     (2, 'Bún bò Huế',          'Nước dùng đậm đà, giò heo, chả cua', 65000, 0, 0),
     (2, 'Cơm chiên nấm chay',  'Nấm, rau củ, trứng', 55000, 1, 0),
+    (2, 'Bò lúc lắc',          'Thịt bò áp chảo kèm khoai tây', 95000, 0, 0),
     (3, 'Chè khúc bạch',       'Khúc bạch, vải, hạt đác', 35000, 1, 0),
     (4, 'Trà đào cam sả',      'Trà đào, cam, sả tươi', 40000, 1, 1),
     (4, 'Cà phê sữa đá',       'Cà phê phin truyền thống', 30000, 1, 0);
@@ -244,8 +262,11 @@ INSERT INTO dining_tables (name, area, capacity) VALUES
     ('B01', 'Tầng trệt', 2), ('B02', 'Tầng trệt', 4), ('B03', 'Tầng trệt', 4),
     ('B04', 'Tầng 1', 6),    ('B05', 'Tầng 1', 8),    ('B06', 'Sân vườn', 4);
 
-INSERT INTO promotions (code, title, discount_type, discount_value, min_order, start_date, end_date) VALUES
-    ('WELCOME10', 'Giảm 10% cho đơn đầu tiên', 'percent', 10, 100000, '2026-12-01', '2027-03-31');
+INSERT INTO promotions (code, title, discount_type, discount_value, min_order, start_date, end_date, usage_limit) VALUES
+    ('WELCOME10', 'Giảm 10% cho đơn đầu tiên',         'percent', 10,    100000, '2026-12-01', '2027-03-31', NULL),
+    ('GIAM10',    'Giảm 10% cho đơn từ 50.000đ',       'percent', 10,    50000,  '2026-12-01', '2027-03-31', 100),
+    ('TRU20K',    'Giảm 20.000đ cho đơn từ 100.000đ',  'amount',  20000, 100000, '2026-12-01', '2027-03-31', 50);
 
 INSERT INTO ingredients (name, unit, stock_qty, min_qty) VALUES
-    ('Thịt gà', 'kg', 20, 5), ('Gạo', 'kg', 50, 10), ('Tôm', 'kg', 8, 3), ('Rau xà lách', 'kg', 6, 2);
+    ('Thịt gà', 'kg', 20, 5), ('Gạo', 'kg', 50, 10), ('Tôm', 'kg', 8, 3),
+    ('Rau xà lách', 'kg', 6, 2), ('Thịt bò', 'kg', 10, 2), ('Trà đen', 'kg', 1.5, 2);
