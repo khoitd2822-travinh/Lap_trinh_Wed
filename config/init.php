@@ -6,6 +6,8 @@ header('Content-Type: text/html; charset=UTF-8');
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/auth.php';
+
 
 if (config('app.debug', false)) {
     ini_set('display_errors', '1');

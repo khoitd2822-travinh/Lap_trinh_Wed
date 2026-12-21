@@ -23,11 +23,39 @@
                 <li class="nav-item"><a class="nav-link" href="#promotions">Khuyến mãi</a></li>
                 <li class="nav-item"><a class="nav-link" href="#contact">Liên hệ</a></li>
             </ul>
-            <div class="d-flex gap-2">
-                <a class="btn btn-outline-light btn-sm" href="#">Đăng nhập</a>
-                <a class="btn btn-warning btn-sm" href="#">Đăng ký</a>
-            </div>
+            <?php $navUser = current_user(); ?>
+            <?php if ($navUser): ?>
+                <div class="dropdown">
+                    <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <?= e($navUser['full_name']) ?>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-muted"><?= e($navUser['role_name']) ?></span></li>
+                        <?php if ($navUser['role_code'] !== 'customer'): ?>
+                            <li><a class="dropdown-item" href="<?= url(role_home($navUser['role_code'])) ?>">Trang làm việc</a></li>
+                        <?php endif; ?>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="<?= url('logout.php') ?>" class="px-3 pb-1">
+                                <?= csrf_field() ?>
+                                <button class="btn btn-sm btn-danger w-100">Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            <?php else: ?>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-light btn-sm" href="<?= url('login.php') ?>">Đăng nhập</a>
+                    <a class="btn btn-warning btn-sm" href="<?= url('register.php') ?>">Đăng ký</a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </nav>
 <main>
+
+<?php foreach (pull_flash() as $f): ?>
+    <div class="container mt-3">
+        <div class="alert alert-<?= e($f['type']) ?> mb-0"><?= e($f['message']) ?></div>
+    </div>
+<?php endforeach; ?>
