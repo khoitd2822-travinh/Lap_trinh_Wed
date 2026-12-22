@@ -23,19 +23,38 @@
     </div>
 </footer>
 
-<!-- Bong bóng chatbot (khung giữ chỗ, nối với bot sau) -->
+<!-- Bong bóng chatbot - Nhà hàng Hương Việt -->
 <button id="chat-toggle" class="chat-toggle" type="button" aria-label="Mở khung chat">💬</button>
 <div id="chat-panel" class="chat-panel d-none">
-    <div class="chat-header">Trợ lý nhà hàng
-        <button id="chat-close" type="button" class="btn-close btn-close-white btn-sm" aria-label="Đóng"></button>
+    <div class="chat-header">
+        <span id="chat-title">Trợ lý Hương Việt</span>
+        <div class="d-flex align-items-center gap-2">
+            <button id="chat-lang" type="button" class="chat-lang-btn">EN</button>
+            <button id="chat-close" type="button" class="btn-close btn-close-white btn-sm" aria-label="Đóng"></button>
+        </div>
     </div>
-    <div class="chat-body">
-        <p class="text-muted small mb-0">Trợ lý ảo sẽ sớm ra mắt.</p>
+
+    <div id="chat-body" class="chat-body">
+        <div class="chat-msg bot" id="chat-welcome">
+            Xin chào! Mình là trợ lý ảo của <strong>Nhà hàng Hương Việt</strong>. Mình có thể giúp gì cho bạn hôm nay?
+        </div>
+        <div class="chat-quick-replies" id="chat-quick-replies">
+            <button type="button" class="chat-quick-btn" data-text="Tư vấn món ngon">Tư vấn món</button>
+            <button type="button" class="chat-quick-btn" data-text="Món chay có gì?">Món chay</button>
+            <button type="button" class="chat-quick-btn" data-text="Tôi muốn đặt bàn">Đặt bàn</button>
+            <button type="button" class="chat-quick-btn" data-text="Gặp nhân viên">Gặp nhân viên</button>
+        </div>
     </div>
+
+    <form id="chat-form" class="chat-footer">
+        <input id="chat-input" type="text" placeholder="Nhập tin nhắn..." autocomplete="off">
+        <button id="chat-send" type="submit">Gửi</button>
+    </form>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= asset('js/main.js') ?>"></script>
+<script src="<?= asset('js/chatbot.js') ?>"></script>
 </body>
 </html>

@@ -73,5 +73,47 @@ if ($page === 'admin_inventory') {
     InventoryController::index();
     exit;
 }
+// Trang admin hỗ trợ chat & xem đặt bàn từ chatbot
+if ($page === 'admin_chat') {
+    require_once __DIR__ . '/models/Chat.php';
+    require_once __DIR__ . '/models/Reservation.php';
+
+    $notice = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_verify();
+        $sid = (int) ($_POST['session_id'] ?? 0);
+        $act = (string) ($_POST['action'] ?? '');
+        if ($sid > 0 && Chat::findSession($sid)) {
+            if ($act === 'reply') {
+                $content = trim((string) ($_POST['content'] ?? ''));
+                if ($content !== '') {
+                    Chat::markHandedToStaff($sid);
+                    Chat::addMessage($sid, 'staff', mb_substr($content, 0, 1000, 'UTF-8'));
+                    $notice = 'Đã gửi phản hồi tới khách hàng.';
+                }
+            } elseif ($act === 'resolve') {
+                Chat::resolveHandoff($sid);
+                $notice = 'Đã chuyển phiên chat về lại cho Bot.';
+            } elseif ($act === 'takeover') {
+                Chat::markHandedToStaff($sid);
+                $notice = 'Đã tiếp nhận phiên chat thủ công.';
+            }
+        }
+        header('Location: index.php?page=admin_chat&session=' . $sid . ($notice !== '' ? '&ok=1' : ''));
+        exit;
+    }
+
+    if (isset($_GET['ok'])) {
+        $notice = 'Đã cập nhật phiên chat.';
+    }
+
+    $sessions = Chat::listSessionsForStaff(50);
+    $selectedId = (int) ($_GET['session'] ?? ($sessions[0]['id'] ?? 0));
+    $selectedSession = $selectedId > 0 ? Chat::findSession($selectedId) : null;
+    $messages = $selectedSession ? Chat::history((int) $selectedSession['id'], 100) : [];
+    $reservations = Reservation::recent(20);
+    require __DIR__ . '/views/admin/chat.php';
+    exit;
+}
 
 (new HomeController())->index();

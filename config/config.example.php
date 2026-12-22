@@ -22,6 +22,18 @@ return [
     ],
     'chatbot' => [
         'api_key' => '',
-        'model'   => '',
+        'model'   => 'gemini-3.5-flash-lite',
+    ],
+    'mail' => [
+        // 'log' = ghi ra logs/mail.log để test/demo | 'smtp' = gửi email thật qua Gmail/SMTP
+        'mode'        => 'log',
+        'host'        => 'smtp.gmail.com',
+        'port'        => 587,
+        'encryption'  => 'tls',
+        'username'    => '',
+        'password'    => '', // Gmail App Password (16 ký tự)
+        'from_email'  => '',
+        'from_name'   => 'Nhà hàng Hương Việt',
+        'admin_email' => 'lienhe@example.com',
     ],
 ];

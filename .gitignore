@@ -1,5 +1,6 @@
-﻿config/config.php
+config/config.php
 .env
 .DS_Store
 Thumbs.db
 .vscode/
+logs/

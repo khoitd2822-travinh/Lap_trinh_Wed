@@ -4,5 +4,6 @@
     <a href="index.php?page=admin_menu" style="color:#fff; margin-right:20px">Quản lý món</a>
     <a href="index.php?page=admin_inventory" style="color:#fff; margin-right:20px">Kho</a>
     <a href="index.php?page=admin_promo" style="color:#fff; margin-right:20px">Khuyến mãi</a>
-    <a href="index.php?page=admin_reviews" style="color:#fff">Đánh giá</a>
+    <a href="index.php?page=admin_reviews" style="color:#fff; margin-right:20px">Đánh giá</a>
+    <a href="index.php?page=admin_chat" style="color:#fff">Chat &amp; Đặt bàn</a>
 </nav>
