@@ -1,0 +1,138 @@
+#tri-demo{--ink:#402b22;--muted:#736358;--line:#e2e4dc;--green:var(--brand-dark);--gold:#f9d396;--white:#fff;--paper:var(--cream);--serif:Georgia,'Times New Roman',serif}
+#tri-demo *{box-sizing:border-box}
+#tri-demo{margin:0 auto;background:var(--paper);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif}
+#tri-demo .wrap{width:100%;margin:auto}
+#tri-demo header{border-radius:13px;padding:0 16px;background:var(--brand-dark);color:white}
+#tri-demo .bar, #tri-demo nav, #tri-demo .tri-row, #tri-demo .actions, #tri-demo .chips, #tri-demo footer, #tri-demo .stats, #tri-demo .menu-line, #tri-demo .qty, #tri-demo .brand, #tri-demo nav a, #tri-demo button, #tri-demo .status, #tri-demo .meta{display:flex;align-items:center;gap:10px}
+#tri-demo .bar, #tri-demo .tri-row, #tri-demo footer, #tri-demo .menu-line{justify-content:space-between}
+#tri-demo .bar{min-height:76px;gap:18px}
+#tri-demo nav{gap:3px}
+#tri-demo nav a{color:#fff8ed;padding:11px 15px;text-decoration:none;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap}
+#tri-demo nav a:hover{background:#ffffff14}
+#tri-demo nav a.current{background:#ffffff20;color:white}
+#tri-demo nav b{font:700 11px/20px Arial;min-width:20px;text-align:center;background:var(--gold);color:var(--ink);border-radius:20px}
+#tri-demo svg{flex:none;vertical-align:middle}
+#tri-demo button, #tri-demo input, #tri-demo select, #tri-demo textarea{font:inherit;color:inherit;border:1px solid #d6ded8;border-radius:9px;background:white;padding:10px 13px;min-width:0}
+#tri-demo button{cursor:pointer;justify-content:center;line-height:1.4;font-weight:600;font-size:14px;transition:background .15s}
+#tri-demo button:hover{background:#f2f6f2;border-color:#8ba59a}
+#tri-demo button:disabled{opacity:.5;cursor:default}
+#tri-demo button.primary, #tri-demo .chips .active{background:var(--green);border-color:var(--green);color:white}
+#tri-demo button.primary:hover{background:#6f3017}
+#tri-demo button.danger{color:#9e3a29}
+#tri-demo button.reset{background:transparent;border-color:#ffffff55;color:white;font-size:13px}
+#tri-demo button.reset:hover{background:#ffffff18}
+#tri-demo button.small{padding:7px 10px;font-size:13px}
+#tri-demo :focus-visible{outline:3px solid #ca8630;outline-offset:2px}
+#tri-demo .tri-main{padding:28px 0}
+#tri-demo h1, #tri-demo h2, #tri-demo h3, #tri-demo p{margin:0;overflow-wrap:anywhere}
+#tri-demo h1{font:600 clamp(34px,4vw,46px)/1.17 var(--serif);letter-spacing:-1.3px}
+#tri-demo h2{font:600 27px/1.2 var(--serif)}
+#tri-demo h3{font-size:18px}
+#tri-demo p, #tri-demo small, #tri-demo .muted, #tri-demo .meta, #tri-demo footer{color:var(--muted)}
+#tri-demo small, #tri-demo .meta, #tri-demo footer{font-size:13px}
+#tri-demo .title p{margin-top:6px}
+#tri-demo .title, #tri-demo .filters, #tri-demo footer, #tri-demo .actions, #tri-demo .chips{flex-wrap:wrap}
+#tri-demo .title{margin-bottom:26px;gap:18px}
+#tri-demo .stats{background:white;border:1px solid var(--line);border-radius:16px;padding:19px 0;gap:0;display:grid;grid-template-columns:repeat(4,1fr)}
+#tri-demo .stat{padding:0 9%;display:flex;align-items:center;gap:14px}
+#tri-demo .stat+.stat{border-left:1px solid var(--line)}
+#tri-demo .stat strong{display:block;font-size:26px;line-height:1.2}
+#tri-demo .stat span{font-size:14px;color:#53655d}
+#tri-demo .free, #tri-demo .paid{--c:#186348;--bg:#e0f1e7;--seat:#b8dbca}
+#tri-demo .reserved, #tri-demo .waiting{--c:#905217;--bg:#fff0d5;--seat:#f2d29f}
+#tri-demo .busy, #tri-demo .cooking{--c:#325e88;--bg:#e4effa;--seat:#bad3ed}
+#tri-demo .closed, #tri-demo .cancel{--c:#605f67;--bg:#efeff1;--seat:#d6d7dc}
+#tri-demo .ready{--c:#73509a;--bg:#f1e9fa;--seat:#d8c7ea}
+#tri-demo .symbol{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--bg);color:var(--c)}
+#tri-demo .filters{margin:26px 0 18px;gap:14px}
+#tri-demo .chips{gap:6px}
+#tri-demo .chips button{border-radius:22px;padding:8px 16px;background:transparent}
+#tri-demo .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#tri-demo .wide{grid-column:1/-1}
+#tri-demo .tri-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+#tri-demo .tri-grid.list{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tri-demo article, #tri-demo .empty{background:white;border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:0 3px 6px #163a3104;min-width:0}
+#tri-demo article{display:flex;flex-direction:column;gap:13px}
+#tri-demo article .tri-row{flex-wrap:wrap}
+#tri-demo article .actions{margin-top:auto}
+#tri-demo article .actions button{flex:auto}
+#tri-demo .status{color:var(--c);background:var(--bg);font-weight:600;font-size:12px;border-radius:24px;padding:5px 10px;gap:6px;width:fit-content;white-space:nowrap}
+#tri-demo .status:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+#tri-demo .icon{padding:5px;background:transparent;border-color:transparent;color:#53675c}
+#tri-demo .plan{position:relative;display:grid;place-items:center;margin:2px 0}
+#tri-demo .plan svg, #tri-demo .plan b{grid-area:1/1}
+#tri-demo .plan b{font:700 21px var(--serif);color:var(--c);max-width:105px;text-align:center;overflow-wrap:anywhere;line-height:1.05}
+#tri-demo .plan.long b{font:600 14px/1.15 'Segoe UI',Arial}
+#tri-demo .meta{justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+#tri-demo .detail{font-size:13px;text-align:center;margin:-5px 0 0;color:var(--muted);overflow-wrap:anywhere}
+#tri-demo .empty{grid-column:1/-1;padding:48px 20px;text-align:center}
+#tri-demo .empty h2{margin-bottom:10px}
+#tri-demo dialog{width:min(520px,94vw);max-height:92dvh;border:none;border-radius:20px;padding:24px;color:var(--ink);box-shadow:0 20px 100px #06271e29}
+#tri-demo dialog::backdrop{background:#092a25a6}
+#tri-demo dialog .top{margin-bottom:20px}
+#tri-demo dialog .actions{justify-content:flex-end;margin-top:20px}
+#tri-demo label{display:grid;gap:5px;font-size:14px;font-weight:600;min-width:0}
+#tri-demo input, #tri-demo select, #tri-demo textarea{width:100%;font-size:15px;font-weight:400}
+#tri-demo .filters select{width:auto;font-size:14px}
+#tri-demo textarea{resize:vertical}
+#tri-demo .note{color:#6b4b22;background:#fff4db;border-radius:9px;padding:10px 12px;font-size:14px;margin-top:10px;overflow-wrap:anywhere}
+#tri-demo .error{color:#993521;margin-top:10px}
+#tri-demo .menu-line, #tri-demo .line{padding:10px 0;border-bottom:1px solid var(--line);gap:12px}
+#tri-demo .line{display:flex;justify-content:space-between}
+#tri-demo .line span:first-child{overflow-wrap:anywhere}
+#tri-demo .line span:last-child{white-space:nowrap}
+#tri-demo .qty{gap:6px}
+#tri-demo .qty button{width:31px;height:31px;padding:0;font-size:18px}
+#tri-demo .qty output{min-width:23px;text-align:center}
+#tri-demo .total{font-weight:bold;font-size:18px;margin:16px 0}
+#tri-demo .ticket{font-size:14px}
+#tri-demo .ticket .total{margin:8px 0 0}
+#tri-demo #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:12px;background:var(--brand-dark);color:white;box-shadow:0 5px 25px #182c2630;width:max-content;max-width:92%;z-index:5}
+#tri-demo #toast:not(:empty){padding:12px 18px}
+#tri-demo #paper{display:none}
+@media(max-width:1070px){
+#tri-demo .tri-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tri-demo .bar{flex-wrap:wrap;padding:14px 0 10px;gap:8px}
+#tri-demo nav{order:3;width:100%;overflow:auto}
+#tri-demo nav a{flex:auto;justify-content:center}
+#tri-demo .stat{gap:10px;padding:0 7%}
+}
+@media(max-width:840px){
+#tri-demo .tri-grid, #tri-demo .tri-grid.list{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tri-demo .stats{grid-template-columns:1fr 1fr;row-gap:18px}
+#tri-demo .stat:nth-child(3){border:none}
+#tri-demo .tri-main{padding:24px 0}
+}
+@media(max-width:590px){
+#tri-demo .title{margin-bottom:18px}#tri-demo .title p{font-size:14px}
+#tri-demo .tri-grid, #tri-demo .tri-grid.list{grid-template-columns:1fr;gap:12px}
+#tri-demo .actions button{flex:1 0 auto}
+#tri-demo .title .actions{width:100%}
+#tri-demo .stat{gap:8px}#tri-demo .stat span{font-size:12px}#tri-demo .stat strong{font-size:21px}
+#tri-demo .symbol{width:35px;height:38px;border-radius:10px}#tri-demo .symbol svg{width:20px}
+#tri-demo .filters{margin-top:18px}
+#tri-demo .chips button, #tri-demo nav a{font-size:13px;padding:8px 11px}
+#tri-demo nav{display:grid;grid-template-columns:repeat(3,1fr)}
+#tri-demo nav a{gap:5px;padding:7px 0;flex-wrap:wrap}#tri-demo nav svg{display:none}
+#tri-demo nav a:last-child:nth-child(5){grid-column:span 2}
+#tri-demo .fields{grid-template-columns:1fr}
+#tri-demo dialog{padding:18px}
+#tri-demo .plan{margin:0}
+#tri-demo .plan svg{height:79px}
+}
+#tri-demo .tri-info{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:18px;font-size:14px}
+#tri-demo .tri-info a{color:var(--brand-dark);font-weight:bold}
+#tri-demo .tri-note{font-size:13px;color:var(--muted);padding-top:16px;border-top:1px solid var(--line)}
+#tri-demo .stat .symbol{flex:none}
+#tri-demo .tri-row{min-width:0}
+#tri-demo .bar{min-height:68px;justify-content:space-between}
+#tri-demo .plan.long b{max-width:105px}
+#tri-demo .plan b{max-width:107px}
+#tri-demo dialog{margin:auto}
+#tri-demo .line{gap:10px}
+#tri-demo .chips button.active{color:white;background:var(--brand-dark)}
+@media print{
+ body>nav,body>main>nav,body>main>.container:not(#tri-demo),body>footer,body>.chat-toggle,body>.chat-panel,#tri-demo>*:not(#paper){display:none!important}
+ #tri-demo #paper{display:block;max-width:90mm;margin:auto;color:black}
+ #tri-demo #paper p{color:black}
+}

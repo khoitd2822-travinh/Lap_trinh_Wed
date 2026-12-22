@@ -2,6 +2,7 @@
 <nav style="background:#8f3f1f; padding:14px; margin-bottom:16px">
     <a href="index.php" style="color:#fff; margin-right:20px">Trang chủ</a>
     <a href="index.php?page=admin_menu" style="color:#fff; margin-right:20px">Quản lý món</a>
+    <a href="index.php?page=admin_tables" style="color:#fff; margin-right:20px">Quản lý bàn</a>
     <a href="index.php?page=admin_inventory" style="color:#fff; margin-right:20px">Kho</a>
     <a href="index.php?page=admin_promo" style="color:#fff; margin-right:20px">Khuyến mãi</a>
     <a href="index.php?page=admin_reviews" style="color:#fff; margin-right:20px">Đánh giá</a>

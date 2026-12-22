@@ -23,6 +23,16 @@ if ($page === 'menu_detail') {
     MenuController::detail();
     exit;
 }
+// Đàm Thái Trí: quản lý bàn và bản mô phỏng phục vụ
+if ($page === 'admin_tables') {
+    require_once BASE_PATH . '/controllers/TableController.php';
+    TableController::index();
+    exit;
+}
+if ($page === 'admin_tri_preview') {
+    render('admin/preview-tri', ['pageTitle' => 'Mô phỏng phục vụ - ' . config('app.name')]);
+    exit;
+}
 // Trang quản lý món
 if ($page === 'admin_menu') {
     require_once __DIR__ . '/controllers/AdminMenuController.php';
