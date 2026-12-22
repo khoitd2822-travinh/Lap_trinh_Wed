@@ -50,7 +50,9 @@
                 <div class="col-sm-6 col-lg-4">
                     <div class="card dish-card h-100">
                         <?php if (!empty($item['image_url'])): ?>
-                            <img src="<?= e($item['image_url']) ?>" class="card-img-top dish-img" alt="<?= e($item['name']) ?>">
+                            <img src="<?= e(image_src($item['image_url'])) ?>" class="card-img-top dish-img" alt="<?= e($item['name']) ?>"
+                            onerror="this.outerHTML='&lt;div class=&quot;dish-img dish-placeholder&quot;&gt;🍽️&lt;/div&gt;'.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'\'')">
+                        <?php else: ?>
                             <div class="dish-img dish-placeholder">🍽️</div>
                         <?php endif; ?>
                         <div class="card-body d-flex flex-column">

@@ -247,17 +247,21 @@ INSERT INTO categories (name, slug, sort_order) VALUES
     ('Tráng miệng', 'trang-mieng', 3),
     ('Đồ uống',     'do-uong',     4);
 
-INSERT INTO menu_items (category_id, name, description, price, is_vegetarian, is_featured) VALUES
-    (1, 'Gỏi cuốn tôm thịt',   'Gỏi cuốn tươi với nước chấm đậu phộng', 45000, 0, 1),
-    (1, 'Salad rau củ',        'Rau củ theo mùa, sốt mè rang', 40000, 1, 0),
-    (2, 'Cơm gà nướng',        'Gà nướng mật ong, cơm trắng, canh', 75000, 0, 1),
-    (2, 'Bún bò Huế',          'Nước dùng đậm đà, giò heo, chả cua', 65000, 0, 0),
-    (2, 'Cơm chiên nấm chay',  'Nấm, rau củ, trứng', 55000, 1, 0),
-    (2, 'Bò lúc lắc',          'Thịt bò áp chảo kèm khoai tây', 95000, 0, 0),
-    (3, 'Chè khúc bạch',       'Khúc bạch, vải, hạt đác', 35000, 1, 0),
-    (4, 'Trà đào cam sả',      'Trà đào, cam, sả tươi', 40000, 1, 1),
-    (4, 'Cà phê sữa đá',       'Cà phê phin truyền thống', 30000, 1, 0);
-
+INSERT INTO menu_items (category_id, name, description, price, image_url, is_vegetarian, is_featured) VALUES
+    (1, 'Gỏi ngó sen tôm thịt',  'Ngó sen giòn, tôm, thịt ba rọi, nước mắm chua ngọt',       55000,  'goi-ngo-sen.jpg',        0, 1),
+    (1, 'Chả giò rế',            'Chả giò cuốn bánh tráng rế giòn rụm, ăn kèm rau rừng',     45000,  'cha-gio-re.jpg',         0, 0),
+    (1, 'Bánh xèo miền Tây',     'Bánh xèo vỏ giòn, nhân tôm thịt giá, cuốn rau sống',       85000,  'banh-xeo.jpg',           0, 1),
+    (1, 'Bánh khọt',             'Bánh khọt tôm nước cốt dừa, chấm nước mắm chua ngọt',      60000,  'banh-khot.jpg',          0, 0),
+    (2, 'Cá lóc nướng trui',     'Cá lóc nướng rơm, cuốn bánh tráng, rau sống, mắm nêm',     180000, 'ca-loc-nuong-trui.jpg',  0, 1),
+    (2, 'Lẩu mắm',               'Lẩu mắm cá linh, tôm, mực, thịt heo, ăn cùng rau đồng',    250000, 'lau-mam.jpg',            0, 1),
+    (2, 'Hủ tiếu Mỹ Tho',        'Nước dùng ngọt xương, tôm, thịt heo, gan',                 55000,  'hu-tieu-my-tho.jpg',     0, 0),
+    (2, 'Cá kho tộ',             'Cá kho tộ đậm đà, ăn với cơm nóng',                        95000,  'ca-kho-to.jpg',          0, 0),
+    (2, 'Kho quẹt chay',         'Kho quẹt nấm nước cốt dừa, ăn kèm rau củ luộc',            55000,  'kho-quet-chay.jpg',      1, 0),
+    (3, 'Chè bưởi Bến Tre',      'Cùi bưởi giòn, đậu xanh, nước cốt dừa',                    35000,  'che-buoi.jpg',           1, 0),
+    (3, 'Chè chuối nước cốt dừa','Chuối chín, bột báng, nước cốt dừa béo ngậy',              30000,  'che-chuoi.jpg',          1, 0),
+    (4, 'Nước dừa xiêm',         'Nước dừa xiêm tươi mát',                                   30000,  'nuoc-dua.jpg',           1, 1),
+    (4, 'Nước mía lau',          'Nước mía ép tươi, thêm tắc',                               20000,  'nuoc-mia.jpg',           1, 0),
+    (4, 'Sinh tố sầu riêng',     'Sầu riêng béo ngậy, sữa đặc',                              45000,  'sinh-to-sau-rieng.jpg',  1, 1);
 INSERT INTO dining_tables (name, area, capacity) VALUES
     ('B01', 'Tầng trệt', 2), ('B02', 'Tầng trệt', 4), ('B03', 'Tầng trệt', 4),
     ('B04', 'Tầng 1', 6),    ('B05', 'Tầng 1', 8),    ('B06', 'Sân vườn', 4);
@@ -267,6 +271,13 @@ INSERT INTO promotions (code, title, discount_type, discount_value, min_order, s
     ('GIAM10',    'Giảm 10% cho đơn từ 50.000đ',       'percent', 10,    50000,  '2026-12-01', '2027-03-31', 100),
     ('TRU20K',    'Giảm 20.000đ cho đơn từ 100.000đ',  'amount',  20000, 100000, '2026-12-01', '2027-03-31', 50);
 
+
 INSERT INTO ingredients (name, unit, stock_qty, min_qty) VALUES
-    ('Thịt gà', 'kg', 20, 5), ('Gạo', 'kg', 50, 10), ('Tôm', 'kg', 8, 3),
-    ('Rau xà lách', 'kg', 6, 2), ('Thịt bò', 'kg', 10, 2), ('Trà đen', 'kg', 1.5, 2);
+    ('Cá lóc',        'kg',  15, 5),
+    ('Tôm',           'kg',  8,  3),
+    ('Thịt ba rọi',   'kg',  10, 3),
+    ('Bột gạo',       'kg',  20, 5),
+    ('Ngó sen',       'kg',  4,  2),
+    ('Mắm cá linh',   'lít', 6,  2),
+    ('Dừa xiêm',      'trái',60, 20),
+    ('Gạo',           'kg',  50, 10);

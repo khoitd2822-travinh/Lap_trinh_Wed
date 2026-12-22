@@ -6,9 +6,9 @@
     <title><?= e($pageTitle ?? config('app.name')) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="<?= asset('css/style.css') ?>" rel="stylesheet">
-    <link href="<?= asset('css/chatbot.css') ?>" rel="stylesheet">
 </head>
 <body>
+<?php $navUser = current_user(); ?>
 <nav class="navbar navbar-expand-lg navbar-dark site-navbar sticky-top">
     <div class="container">
         <a class="navbar-brand fw-bold" href="<?= url('/') ?>"><?= e(config('app.name')) ?></a>
@@ -19,12 +19,17 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item"><a class="nav-link" href="<?= url('/') ?>">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= url('index.php?page=menu') ?>">Thực đơn</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Thực đơn</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Đặt bàn</a></li>
                 <li class="nav-item"><a class="nav-link" href="<?= url('/') ?>#promotions">Khuyến mãi</a></li>
                 <li class="nav-item"><a class="nav-link" href="#contact">Liên hệ</a></li>
+                <?php if ($navUser && $navUser['role_code'] !== 'customer'): ?>
+                    <li class="nav-item">
+                        <a class="nav-link fw-semibold text-warning" href="<?= url(role_home($navUser['role_code'])) ?>">Quản trị</a>
+                    </li>
+                <?php endif; ?>
             </ul>
-            <?php $navUser = current_user(); ?>
+
             <?php if ($navUser): ?>
                 <div class="dropdown">
                     <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -54,7 +59,6 @@
     </div>
 </nav>
 <main>
-
 <?php foreach (pull_flash() as $f): ?>
     <div class="container mt-3">
         <div class="alert alert-<?= e($f['type']) ?> mb-0"><?= e($f['message']) ?></div>

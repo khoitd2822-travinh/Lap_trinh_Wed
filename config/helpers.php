@@ -55,3 +55,15 @@ function render(string $view, array $data = []): void
     require BASE_PATH . '/views/' . $view . '.php';
     require BASE_PATH . '/views/layouts/footer.php';
 }
+
+/** Trả về đường dẫn ảnh: nhận tên file ("bo-luc-lac.jpg") hoặc link đầy đủ (https://...). */
+function image_src(?string $path): string
+{
+    if (!$path) {
+        return '';
+    }
+    if (preg_match('#^(https?:)?//#', $path)) {
+        return $path;
+    }
+    return asset('images/' . ltrim($path, '/'));
+}
