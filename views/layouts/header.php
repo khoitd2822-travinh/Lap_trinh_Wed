@@ -37,6 +37,10 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><span class="dropdown-item-text small text-muted"><?= e($navUser['role_name']) ?></span></li>
+                        <li><a class="dropdown-item" href="<?= url('profile.php') ?>">Hồ sơ cá nhân</a></li>
+                        <?php if ($navUser['role_code'] === 'admin'): ?>
+                            <li><a class="dropdown-item" href="<?= url('admin/users.php') ?>">Quản lý người dùng</a></li>
+                        <?php endif; ?>
                         <?php if ($navUser['role_code'] !== 'customer'): ?>
                             <li><a class="dropdown-item" href="<?= url(role_home($navUser['role_code'])) ?>">Trang làm việc</a></li>
                         <?php endif; ?>

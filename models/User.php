@@ -75,4 +75,56 @@ class User
         db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = :u AND used_at IS NULL')
             ->execute([':u' => $userId]);
     }
+
+        /* ---------- Hồ sơ ---------- */
+    public static function updateProfile(int $id, string $name, ?string $phone, ?string $address): void
+    {
+        $stmt = db()->prepare('UPDATE users SET full_name = :n, phone = :p, address = :a WHERE id = :id');
+        $stmt->execute([
+            ':n'  => $name,
+            ':p'  => ($phone !== null && $phone !== '') ? $phone : null,
+            ':a'  => ($address !== null && $address !== '') ? $address : null,
+            ':id' => $id,
+        ]);
+    }
+
+    /* ---------- Quản lý người dùng (admin) ---------- */
+    public static function roles(): array
+    {
+        return db()->query('SELECT code, name FROM roles ORDER BY id')->fetchAll();
+    }
+
+    public static function search(string $q = '', string $roleCode = ''): array
+    {
+        $sql = 'SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
+                       r.code AS role_code, r.name AS role_name
+                FROM users u JOIN roles r ON r.id = u.role_id
+                WHERE 1 = 1';
+        $params = [];
+        if ($q !== '') {
+            $sql .= ' AND (u.full_name LIKE :q1 OR u.email LIKE :q2)';
+            $params[':q1'] = '%' . $q . '%';
+            $params[':q2'] = '%' . $q . '%';
+        }
+        if ($roleCode !== '') {
+            $sql .= ' AND r.code = :role';
+            $params[':role'] = $roleCode;
+        }
+        $sql .= ' ORDER BY u.id ASC LIMIT 200';
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public static function setRole(int $id, string $roleCode): void
+    {
+        $stmt = db()->prepare('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = :c) WHERE id = :id');
+        $stmt->execute([':c' => $roleCode, ':id' => $id]);
+    }
+
+    public static function setActive(int $id, bool $active): void
+    {
+        $stmt = db()->prepare('UPDATE users SET is_active = :a WHERE id = :id');
+        $stmt->execute([':a' => $active ? 1 : 0, ':id' => $id]);
+    }
 }
