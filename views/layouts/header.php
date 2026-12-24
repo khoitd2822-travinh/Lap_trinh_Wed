@@ -6,6 +6,7 @@
     <title><?= e($pageTitle ?? config('app.name')) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="<?= asset('css/style.css') ?>" rel="stylesheet">
+    <link href="<?= asset('css/chatbot.css') ?>" rel="stylesheet">
 </head>
 <body>
 <?php $navUser = current_user(); ?>
@@ -19,7 +20,7 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item"><a class="nav-link" href="<?= url('/') ?>">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Thực đơn</a></li>
+                <li class="nav-item"><a class="nav-link" href="<?= url('index.php?page=menu') ?>">Thực đơn</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Đặt bàn</a></li>
                 <li class="nav-item"><a class="nav-link" href="<?= url('/') ?>#promotions">Khuyến mãi</a></li>
                 <li class="nav-item"><a class="nav-link" href="#contact">Liên hệ</a></li>
@@ -63,6 +64,7 @@
     </div>
 </nav>
 <main>
+
 <?php foreach (pull_flash() as $f): ?>
     <div class="container mt-3">
         <div class="alert alert-<?= e($f['type']) ?> mb-0"><?= e($f['message']) ?></div>
