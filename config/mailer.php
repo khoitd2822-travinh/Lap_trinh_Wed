@@ -157,11 +157,13 @@ function send_email(string $to, string $subject, string $htmlBody): array
 }
 
 /** Gửi thông báo khi có đơn đặt bàn mới từ chatbot. */
-function notify_reservation_created(array $reservation, ?string $guestEmail = null, string $lang = 'vi'): void
+function notify_reservation_created(array $reservation, ?string $guestEmail = null, string $lang = 'vi'): array
 {
     $appName = e(config('app.name', 'Nhà hàng Hương Việt'));
     $adminEmail = (string) config('mail.admin_email', config('contact.email', ''));
 
+    $adminSent = false;
+    $guestSent = false;
     // 1. Báo cho quản lý nhà hàng
     if ($adminEmail !== '') {
         $subject = "[{$appName}] Đặt bàn mới #{$reservation['id']} từ Chatbot";
@@ -169,13 +171,15 @@ function notify_reservation_created(array $reservation, ?string $guestEmail = nu
               . "<ul>"
               . "<li><strong>Mã đặt bàn:</strong> #{$reservation['id']}</li>"
               . "<li><strong>Khách hàng:</strong> " . e($reservation['guest_name']) . "</li>"
+              . "<li><strong>Email:</strong> " . e($guestEmail ?: 'Không cung cấp') . "</li>"
               . "<li><strong>Số điện thoại:</strong> " . e($reservation['guest_phone']) . "</li>"
               . "<li><strong>Bàn dự kiến:</strong> " . e($reservation['table_name']) . " (" . e($reservation['table_area']) . ")</li>"
               . "<li><strong>Số lượng khách:</strong> " . (int) $reservation['party_size'] . "</li>"
               . "<li><strong>Thời gian:</strong> " . e($reservation['reserved_at']) . "</li>"
               . "</ul>"
-              . "<p>Vui lòng vào trang quản trị <code>index.php?page=admin_chat</code> để xác nhận.</p>";
-        send_email($adminEmail, $subject, $body);
+              . '<p>' . ($reservation['status'] === 'confirmed' ? 'Đơn đã được hệ thống tự xác nhận.' : 'Vui lòng vào trang quản trị để xác minh và xử lý đơn.') . '</p>';
+        $result = send_email($adminEmail, $subject, $body);
+        $adminSent = $result['ok'] && ($result['mode'] ?? '') !== 'log';
     }
 
     // 2. Gửi xác nhận cho khách nếu khách có cung cấp email
@@ -183,7 +187,7 @@ function notify_reservation_created(array $reservation, ?string $guestEmail = nu
         if ($lang === 'en') {
             $subject = "[{$appName}] Reservation Received (#{$reservation['id']})";
             $body = "<h3>Thank you for booking with {$appName}!</h3>"
-                  . "<p>We have received your reservation request (pending staff confirmation):</p>"
+                  . '<p>' . ($reservation['status'] === 'confirmed' ? 'Your reservation has been confirmed:' : 'Your request is pending staff confirmation:') . '</p>'
                   . "<ul>"
                   . "<li><strong>Code:</strong> #{$reservation['id']}</li>"
                   . "<li><strong>Table:</strong> " . e($reservation['table_name']) . " (" . e($reservation['table_area']) . ")</li>"
@@ -193,7 +197,7 @@ function notify_reservation_created(array $reservation, ?string $guestEmail = nu
         } else {
             $subject = "[{$appName}] Xác nhận tiếp nhận đặt bàn #{$reservation['id']}";
             $body = "<h3>Cảm ơn bạn đã đặt bàn tại {$appName}!</h3>"
-                  . "<p>Chúng tôi đã tiếp nhận yêu cầu đặt bàn (đang chờ nhân viên xác nhận):</p>"
+                  . '<p>' . ($reservation['status'] === 'confirmed' ? 'Đơn đặt bàn của bạn đã được xác nhận:' : 'Chúng tôi đã tiếp nhận yêu cầu đặt bàn, đang chờ nhân viên xác nhận:') . '</p>'
                   . "<ul>"
                   . "<li><strong>Mã đặt bàn:</strong> #{$reservation['id']}</li>"
                   . "<li><strong>Bàn dự kiến:</strong> " . e($reservation['table_name']) . " (" . e($reservation['table_area']) . ")</li>"
@@ -201,8 +205,10 @@ function notify_reservation_created(array $reservation, ?string $guestEmail = nu
                   . "<li><strong>Thời gian:</strong> " . e($reservation['reserved_at']) . "</li>"
                   . "</ul>";
         }
-        send_email($guestEmail, $subject, $body);
+        $result = send_email($guestEmail, $subject, $body);
+        $guestSent = $result['ok'] && ($result['mode'] ?? '') !== 'log';
     }
+    return ['admin_sent' => $adminSent, 'guest_sent' => $guestSent];
 }
 
 /** Gửi thông báo khi khách đổi lịch đặt bàn qua chatbot. */
@@ -275,12 +281,12 @@ function notify_reservation_cancelled(array $reservation, ?string $guestEmail = 
 }
 
 /** Gửi thông báo khi khách yêu cầu chuyển sang nhân viên hỗ trợ trực tiếp. */
-function notify_staff_handoff(int $sessionId, string $lastMessage, ?array $user = null, string $lang = 'vi'): void
+function notify_staff_handoff(int $sessionId, string $lastMessage, ?array $user = null, string $lang = 'vi', ?string $contactEmail = null, ?string $contactPhone = null): array
 {
     $appName = e(config('app.name', 'Nhà hàng Hương Việt'));
     $adminEmail = (string) config('mail.admin_email', config('contact.email', ''));
     if ($adminEmail === '') {
-        return;
+        return ['ok' => false, 'error' => 'Chưa cấu hình email nhân viên.'];
     }
 
     $who = $user ? ($user['full_name'] . ' (' . $user['email'] . ')') : 'Khách vãng lai';
@@ -289,9 +295,11 @@ function notify_staff_handoff(int $sessionId, string $lastMessage, ?array $user 
           . "<ul>"
           . "<li><strong>Phiên chat:</strong> #{$sessionId}</li>"
           . "<li><strong>Khách hàng:</strong> " . e($who) . "</li>"
+          . "<li><strong>Email liên hệ:</strong> " . e($contactEmail ?: 'Không cung cấp') . "</li>"
+          . "<li><strong>Số điện thoại:</strong> " . e($contactPhone ?: 'Không cung cấp') . "</li>"
           . "<li><strong>Ngôn ngữ:</strong> " . strtoupper(e($lang)) . "</li>"
           . "<li><strong>Tin nhắn gần nhất:</strong> " . e($lastMessage) . "</li>"
           . "</ul>"
-          . "<p>Vui lòng vào <code>index.php?page=admin_chat&amp;session={$sessionId}</code> để phản hồi trực tiếp.</p>";
-    send_email($adminEmail, $subject, $body);
+          . "<p>Vui lòng liên hệ khách qua thông tin trên. Phiên chat: <code>index.php?page=admin_chat&amp;session={$sessionId}</code>.</p>";
+    return send_email($adminEmail, $subject, $body);
 }

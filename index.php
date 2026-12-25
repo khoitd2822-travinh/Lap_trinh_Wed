@@ -91,6 +91,20 @@ if ($page === 'admin_chat') {
     $notice = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_verify();
+        if (in_array($_POST['action'] ?? '', ['approve_booking', 'reject_booking', 'cancel_booking'], true)) {
+            require_once __DIR__ . '/config/mailer.php';
+            $result = Reservation::review((int) ($_POST['reservation_id'] ?? 0), (int) $user['id'], $_POST['action'] === 'approve_booking', (string) ($_POST['reason'] ?? ''), $_POST['action'] === 'cancel_booking');
+            $emailNotice = ' Khách chưa có email; vui lòng liên hệ qua số điện thoại trên đơn.';
+            if ($result['ok'] && !empty($result['email'])) {
+                $mailResult = send_email($result['email'], 'Kết quả yêu cầu đặt bàn', '<p>' . e($result['message']) . '</p>');
+                $emailNotice = $mailResult['ok'] && ($mailResult['mode'] ?? '') !== 'log'
+                    ? ' Đã gửi email thông báo.'
+                    : ' Không gửi được email; vui lòng liên hệ khách theo số điện thoại trên đơn.';
+            }
+            $_SESSION['chat_admin_notice'] = $result['ok'] ? 'Đã xử lý đơn và lưu kết quả trong cuộc trò chuyện.' . $emailNotice : $result['error'];
+            header('Location: index.php?page=admin_chat');
+            exit;
+        }
         $sid = (int) ($_POST['session_id'] ?? 0);
         $act = (string) ($_POST['action'] ?? '');
         if ($sid > 0 && Chat::findSession($sid)) {
@@ -116,12 +130,17 @@ if ($page === 'admin_chat') {
     if (isset($_GET['ok'])) {
         $notice = 'Đã cập nhật phiên chat.';
     }
+    if (!empty($_SESSION['chat_admin_notice'])) {
+        $notice = $_SESSION['chat_admin_notice'];
+        unset($_SESSION['chat_admin_notice']);
+    }
 
     $sessions = Chat::listSessionsForStaff(50);
     $selectedId = (int) ($_GET['session'] ?? ($sessions[0]['id'] ?? 0));
     $selectedSession = $selectedId > 0 ? Chat::findSession($selectedId) : null;
     $messages = $selectedSession ? Chat::history((int) $selectedSession['id'], 100) : [];
     $reservations = Reservation::recent(20);
+    $reservationActions = Reservation::recentActions(30);
     require __DIR__ . '/views/admin/chat.php';
     exit;
 }

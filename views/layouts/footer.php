@@ -25,7 +25,7 @@
 
 <!-- Bong bóng chatbot - Nhà hàng Hương Việt -->
 <button id="chat-toggle" class="chat-toggle" type="button" aria-label="Mở khung chat">💬</button>
-<div id="chat-panel" class="chat-panel d-none">
+<div id="chat-panel" class="chat-panel d-none" data-api-url="<?= e(url('api/chat.php')) ?>" data-csrf="<?= e(csrf_token()) ?>" data-signed-in="<?= current_user() ? '1' : '0' ?>" data-contact-email="<?= e(current_user()['email'] ?? '') ?>" data-contact-phone="<?= e(current_user()['phone'] ?? '') ?>">
     <div class="chat-header">
         <span id="chat-title">Trợ lý Hương Việt</span>
         <div class="d-flex align-items-center gap-2">
@@ -35,6 +35,7 @@
     </div>
 
     <div id="chat-body" class="chat-body">
+        <button id="chat-older" type="button" class="chat-quick-btn d-none">Xem tin cũ hơn</button>
         <div class="chat-msg bot" id="chat-welcome">
             Xin chào! Mình là trợ lý ảo của <strong>Nhà hàng Hương Việt</strong>. Mình có thể giúp gì cho bạn hôm nay?
         </div>
@@ -55,6 +56,9 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= asset('js/main.js') ?>"></script>
-<script src="<?= asset('js/chatbot.js') ?>"></script>
+<script src="<?= asset('js/qrcode.js') ?>"></script>
+<script src="<?= e(asset('vendor/jsqr/dist/jsQR.js') . '?v=' . filemtime(BASE_PATH . '/assets/vendor/jsqr/dist/jsQR.js')) ?>"></script>
+<script src="<?= e(asset('js/qr-image.js') . '?v=' . filemtime(BASE_PATH . '/assets/js/qr-image.js')) ?>"></script>
+<script src="<?= e(asset('js/chatbot.js') . '?v=' . filemtime(BASE_PATH . '/assets/js/chatbot.js')) ?>"></script>
 </body>
 </html>

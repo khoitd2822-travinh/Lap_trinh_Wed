@@ -19,6 +19,8 @@ services:
     volumes:
       - db_data:/var/lib/mysql
       - ./database/restaurant_db.sql:/docker-entrypoint-initdb.d/restaurant_db.sql
+      - ./database/migrations/20261224_chat_reservations.sql:/docker-entrypoint-initdb.d/z-01-chat-reservations.sql
+      - ./database/migrations/20261224_claim_verification_owner.sql:/docker-entrypoint-initdb.d/z-02-claim-verification-owner.sql
 
   phpmyadmin:
     image: phpmyadmin:5

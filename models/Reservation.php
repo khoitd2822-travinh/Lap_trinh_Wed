@@ -188,6 +188,72 @@ class Reservation
         ];
     }
 
+    /** Kiểm tra bản nháp và kiểm tra lại trước khi tạo đơn. */
+    public static function validateBooking(string $guestName, string $guestPhone, ?string $guestEmail, int $partySize, string $reservedAt): array
+    {
+        $guestName = trim($guestName);
+        $guestPhone = trim($guestPhone);
+        $guestEmail = trim((string) $guestEmail);
+        if ($guestName === '' || mb_strlen($guestName, 'UTF-8') > 100) {
+            return ['ok' => false, 'code' => 'invalid_name', 'error' => 'Họ tên phải có từ 1 đến 100 ký tự.'];
+        }
+        if ($guestEmail === '' || strlen($guestEmail) > 120 || !filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['ok' => false, 'code' => 'invalid_email', 'error' => 'Vui lòng cung cấp email hợp lệ để nhà hàng liên hệ.'];
+        }
+        $digits = preg_replace('/\D+/', '', $guestPhone);
+        if (strlen($guestPhone) > 20 || strlen($digits) < 8 || strlen($digits) > 15) {
+            return ['ok' => false, 'code' => 'invalid_phone', 'error' => 'Số điện thoại không hợp lệ (cần 8–15 chữ số).'];
+        }
+        return self::validateSlot($partySize, $reservedAt);
+    }
+
+    /** Kiểm tra số khách, thời gian và giờ mở cửa mà không cần thông tin cá nhân. */
+    public static function validateSlot(int $partySize, string $reservedAt): array
+    {
+        if ($partySize < 1 || $partySize > 20) {
+            return ['ok' => false, 'code' => 'invalid_party', 'error' => 'Số lượng khách phải từ 1 đến 20 người.'];
+        }
+        $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+        $dt = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $reservedAt, $tz)
+            ?: DateTimeImmutable::createFromFormat('!Y-m-d H:i', $reservedAt, $tz);
+        $errors = DateTimeImmutable::getLastErrors();
+        if (!$dt || (is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return ['ok' => false, 'code' => 'invalid_time', 'error' => 'Thời gian đặt bàn không hợp lệ.'];
+        }
+        if ($dt <= new DateTimeImmutable('now', $tz)) {
+            return ['ok' => false, 'code' => 'past_time', 'error' => 'Thời gian đặt bàn phải ở trong tương lai.'];
+        }
+        $hours = trim((string) config('contact.hours', ''));
+        if (!preg_match('/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})(?:\s|$|\()/u', $hours, $m)
+            || (int) $m[1] > 23 || (int) $m[3] > 23 || (int) $m[2] > 59 || (int) $m[4] > 59) {
+            return ['ok' => false, 'code' => 'invalid_hours', 'error' => 'Chưa xác định được giờ mở cửa. Vui lòng liên hệ nhà hàng.'];
+        }
+        $open = (int) $m[1] * 60 + (int) $m[2];
+        $close = (int) $m[3] * 60 + (int) $m[4];
+        $minute = (int) $dt->format('G') * 60 + (int) $dt->format('i');
+        $withinHours = $open < $close ? ($minute >= $open && $minute < $close)
+            : ($open > $close && ($minute >= $open || $minute < $close));
+        if (!$withinHours) {
+            return ['ok' => false, 'code' => 'outside_hours', 'error' => "Nhà hàng mở cửa {$hours}. Vui lòng chọn giờ đến trong khoảng mở cửa (không tính giờ đóng cửa)."];
+        }
+        return ['ok' => true, 'datetime' => $dt];
+    }
+
+    /** Kiểm tra sức chứa và lịch tại thời điểm hỏi; chưa giữ bàn. */
+    public static function availability(int $partySize, string $reservedAt): array
+    {
+        $slot = self::validateSlot($partySize, $reservedAt);
+        if (!$slot['ok']) return $slot;
+        $table = self::findAvailableTable($partySize, $slot['datetime']->format('Y-m-d H:i:s'));
+        if ($table) return ['ok' => true, 'available' => true];
+        $stmt = db()->prepare("SELECT COUNT(*) FROM dining_tables WHERE status <> 'maintenance' AND capacity >= ?");
+        $stmt->execute([$partySize]);
+        if ((int) $stmt->fetchColumn() === 0) {
+            return ['ok' => true, 'available' => false, 'code' => 'no_suitable_capacity', 'error' => 'Hiện chưa có bàn đơn phù hợp cho số khách này. Bạn có thể bấm Gặp nhân viên để được hỗ trợ.'];
+        }
+        return ['ok' => true, 'available' => false, 'code' => 'time_conflict', 'error' => 'Hiện không còn bàn phù hợp vào thời gian này. Bạn vui lòng chọn giờ khác hoặc bấm Gặp nhân viên để được hỗ trợ.'];
+    }
+
     /** Tạo đơn đặt bàn từ chatbot (source = 'chatbot'). */
     public static function createFromChatbot(
         ?int $userId,
@@ -196,48 +262,45 @@ class Reservation
         ?string $guestEmail,
         int $partySize,
         string $reservedAt,
-        string $note = ''
+        string $note = '',
+        int $chatSessionId = 0
     ): array {
         $guestName = trim($guestName);
         $guestPhone = trim($guestPhone);
         $guestEmail = $guestEmail !== null && trim($guestEmail) !== '' ? trim($guestEmail) : null;
         $note = mb_substr(trim($note), 0, 255, 'UTF-8');
 
-        if ($guestName === '') {
-            return ['ok' => false, 'code' => 'invalid_name', 'error' => 'Thiếu họ tên khách đặt bàn.'];
-        }
-
+        $validation = self::validateBooking($guestName, $guestPhone, $guestEmail, $partySize, $reservedAt);
+        if (!$validation['ok']) return $validation;
+        $dt = $validation['datetime'];
         $digits = preg_replace('/\D+/', '', $guestPhone);
-        if (strlen($digits) < 8 || strlen($digits) > 15) {
-            return ['ok' => false, 'code' => 'invalid_phone', 'error' => 'Số điện thoại không hợp lệ (cần 8–15 chữ số).'];
-        }
-
-        if ($partySize < 1 || $partySize > 20) {
-            return ['ok' => false, 'code' => 'invalid_party', 'error' => 'Số lượng khách phải từ 1 đến 20 người.'];
-        }
-
-        $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
-        $dt = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $reservedAt, $tz)
-            ?: DateTimeImmutable::createFromFormat('Y-m-d H:i', $reservedAt, $tz);
-        if (!$dt) {
-            return ['ok' => false, 'code' => 'invalid_time', 'error' => 'Thời gian đặt bàn không hợp lệ.'];
-        }
-
-        $now = new DateTimeImmutable('now', $tz);
-        if ($dt < $now->modify('-5 minutes')) {
-            return ['ok' => false, 'code' => 'past_time', 'error' => 'Thời gian đặt bàn phải ở trong tương lai.'];
-        }
-
         $normalizedTime = $dt->format('Y-m-d H:i:s');
+        if ($chatSessionId <= 0) return ['ok' => false, 'error' => 'Phiên chat không hợp lệ.'];
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+        // Serialize availability checks with other chatbot booking requests.
+        $pdo->query('SELECT id FROM dining_tables ORDER BY id FOR UPDATE')->fetchAll();
+        $rate = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE) AND " . ($userId !== null ? 'user_id = ?' : "user_id IS NULL AND REGEXP_REPLACE(guest_phone, '[^0-9]', '') = ?"));
+        $rate->execute([$userId ?? $digits]);
+        if ((int) $rate->fetchColumn() >= 3) {
+            $pdo->rollBack();
+            return ['ok' => false, 'code' => 'rate_limited', 'error' => 'Bạn đã gửi nhiều yêu cầu gần đây. Vui lòng thử lại sau hoặc liên hệ nhân viên.'];
+        }
+        $overlap = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE status IN ('pending','confirmed') AND ABS(TIMESTAMPDIFF(MINUTE, reserved_at, ?)) < 120 AND " . ($userId !== null ? 'user_id = ?' : "user_id IS NULL AND REGEXP_REPLACE(guest_phone, '[^0-9]', '') = ?"));
+        $overlap->execute([$normalizedTime, $userId ?? $digits]);
+        $overlapCount = (int) $overlap->fetchColumn();
+        $requiresReview = $userId === null || $overlapCount > 0;
+        $status = $requiresReview ? 'pending' : 'confirmed';
         $table = self::findAvailableTable($partySize, $normalizedTime);
         if (!$table) {
+            $pdo->rollBack();
             return ['ok' => false, 'code' => 'no_table', 'error' => 'Hiện không còn bàn trống phù hợp vào khung giờ đó.'];
         }
-
-        $stmt = db()->prepare(
+        $stmt = $pdo->prepare(
             "INSERT INTO reservations
                 (user_id, table_id, guest_name, guest_phone, guest_email, party_size, reserved_at, note, status, source)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'chatbot')"
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'chatbot')"
         );
         $stmt->execute([
             $userId,
@@ -248,12 +311,24 @@ class Reservation
             $partySize,
             $normalizedTime,
             $note !== '' ? $note : null,
+            $status,
         ]);
+        $reservationId = (int) $pdo->lastInsertId();
+        $claimCode = $userId === null ? bin2hex(random_bytes(24)) : null;
+        $pdo->prepare('INSERT INTO reservation_chat_workflow (reservation_id, chat_session_id, claim_hash) VALUES (?, ?, ?)')
+            ->execute([$reservationId, $chatSessionId, $claimCode !== null ? hash('sha256', $claimCode) : null]);
+        $pdo->prepare('INSERT INTO reservation_action_log (reservation_id, actor_user_id, action_name, old_status, new_status) VALUES (?, NULL, ?, NULL, ?)')
+            ->execute([$reservationId, $requiresReview ? 'submitted' : 'auto_confirmed', $status]);
+        $pdo->commit();
+        } catch (Throwable $ex) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $ex;
+        }
 
         return [
             'ok' => true,
             'reservation' => [
-                'id'          => (int) db()->lastInsertId(),
+                'id'          => $reservationId,
                 'table_name'  => $table['name'],
                 'table_area'  => $table['area'],
                 'capacity'    => (int) $table['capacity'],
@@ -261,22 +336,71 @@ class Reservation
                 'guest_phone' => $guestPhone,
                 'party_size'  => $partySize,
                 'reserved_at' => $dt->format('H:i d/m/Y'),
-                'status'      => 'pending',
+                'status'      => $status,
             ],
+            'claim_code' => $claimCode,
+            'overlap' => $overlapCount > 0,
         ];
     }
 
     /** Lấy danh sách đặt bàn gần nhất (cho trang quản lý chat). */
     public static function recent(int $limit = 15): array
     {
-        $sql = 'SELECT r.*, t.name AS table_name, t.area AS table_area
+        $sql = 'SELECT r.*, t.name AS table_name, t.area AS table_area, w.reservation_id AS chatbot_workflow_id
                 FROM reservations r
                 JOIN dining_tables t ON t.id = r.table_id
+                LEFT JOIN reservation_chat_workflow w ON w.reservation_id = r.id
                 ORDER BY r.created_at DESC
                 LIMIT :lim';
         $stmt = db()->prepare($sql);
         $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
         $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /** Nhân viên duyệt hoặc từ chối đơn đang chờ, đồng thời ghi nhật ký. */
+    public static function review(int $reservationId, int $actorId, bool $approve, string $reason, bool $cancelConfirmed = false): array
+    {
+        $reason = mb_substr(trim($reason), 0, 255, 'UTF-8');
+        if (!$approve && $reason === '') return ['ok' => false, 'error' => 'Vui lòng nhập lý do từ chối hoặc hủy.'];
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('SELECT r.*, w.chat_session_id FROM reservations r JOIN reservation_chat_workflow w ON w.reservation_id=r.id WHERE r.id=? FOR UPDATE');
+            $stmt->execute([$reservationId]);
+            $row = $stmt->fetch();
+            $expected = $cancelConfirmed ? 'confirmed' : 'pending';
+            if (!$row || $row['status'] !== $expected) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Trạng thái đơn đã thay đổi; vui lòng tải lại.'];
+            }
+            $status = $approve ? 'confirmed' : 'cancelled';
+            $pdo->prepare('UPDATE reservations SET status=? WHERE id=?')->execute([$status, $reservationId]);
+            if (!$approve) $pdo->prepare('UPDATE reservation_chat_workflow SET rejection_reason=?, claim_hash=NULL WHERE reservation_id=?')->execute([$reason, $reservationId]);
+            $pdo->prepare('INSERT INTO reservation_action_log (reservation_id,actor_user_id,action_name,old_status,new_status,reason) VALUES (?,?,?,?,?,?)')
+                ->execute([$reservationId, $actorId, $approve ? 'approved' : ($cancelConfirmed ? 'cancelled' : 'rejected'), $expected, $status, $approve ? null : $reason]);
+            $message = $approve ? "Đơn đặt bàn #{$reservationId} đã được nhân viên xác nhận." : ($cancelConfirmed ? "Đơn đặt bàn #{$reservationId} đã được nhân viên hủy. Lý do: {$reason}" : "Đơn đặt bàn #{$reservationId} đã bị từ chối. Lý do: {$reason}");
+            $pdo->prepare("INSERT INTO chat_messages (session_id,sender,content) VALUES (?,'staff',?)")->execute([$row['chat_session_id'], $message]);
+            $pdo->commit();
+            return ['ok' => true, 'message' => $message, 'email' => $row['guest_email']];
+        } catch (Throwable $ex) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $ex;
+        }
+    }
+
+    public static function recentActions(int $limit = 30): array
+    {
+        $stmt = db()->prepare('SELECT l.*, u.full_name AS actor_name FROM reservation_action_log l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.id DESC LIMIT :lim');
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public static function forUser(int $userId): array
+    {
+        $stmt = db()->prepare('SELECT r.id,r.reserved_at,r.party_size,r.status,t.name AS table_name,w.rejection_reason FROM reservations r JOIN dining_tables t ON t.id=r.table_id LEFT JOIN reservation_chat_workflow w ON w.reservation_id=r.id WHERE r.user_id=? ORDER BY r.id DESC LIMIT 50');
+        $stmt->execute([$userId]);
         return $stmt->fetchAll();
     }
 }

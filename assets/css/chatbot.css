@@ -115,6 +115,52 @@
     color: #fff;
 }
 
+.chat-contact-form {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.chat-contact-form p { margin: 0; }
+.chat-contact-form label { font-size: 12px; font-weight: 600; }
+.chat-contact-form input,
+.chat-contact-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid #d8c8b8;
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+}
+.chat-contact-form input[readonly] { background: #f7f2ec; }
+.chat-contact-form textarea { resize: vertical; }
+.chat-contact-form :focus-visible { outline: 2px solid #b5532a; outline-offset: 2px; }
+.chat-contact-error { color: #a12616; font-size: 12px; }
+.chat-contact-error:empty { display: none; }
+.chat-contact-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chat-contact-actions button {
+    padding: 6px 12px;
+    border: 1px solid #6b3410;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.chat-contact-submit { background: #6b3410; color: #fff; }
+.chat-contact-cancel { background: #fff; color: #6b3410; }
+.chat-contact-actions button:disabled { opacity: .6; cursor: wait; }
+.chat-booking-preview { width: 100%; max-width: 100%; }
+.chat-booking-preview > div:first-child { margin-bottom: 8px; }
+.chat-booking-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.chat-booking-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.chat-booking-edit { margin-top: 10px; }
+.chat-guest-offer { width: 100%; max-width: 100%; }
+.chat-guest-offer > p { margin: 6px 0; }
+.chat-qr-download { display: inline-flex; margin: 8px 0; text-decoration: none; }
+.chat-qr-download:focus-visible { outline: 2px solid #b5532a; outline-offset: 2px; }
+.chat-msg img[alt="QR chứa mã nhận đơn bí mật"] { display: block; max-width: 100%; height: auto; }
+
 .chat-footer {
     padding: 10px;
     background: #fff;

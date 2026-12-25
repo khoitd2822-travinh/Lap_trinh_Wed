@@ -12,14 +12,22 @@ class Chat
             $stmt->execute([$token]);
             $session = $stmt->fetch();
 
-            if ($session) {
-                // Nếu khách vừa đăng nhập thì gắn user_id vào phiên chat
-                if ($userId !== null && $session['user_id'] === null) {
-                    db()->prepare('UPDATE chat_sessions SET user_id = ? WHERE id = ?')
-                        ->execute([$userId, $session['id']]);
-                    $session['user_id'] = $userId;
-                }
+            if ($session && ($userId === null ? $session['user_id'] === null : (int) $session['user_id'] === $userId)) {
                 return $session;
+            }
+            if ($session && $userId !== null && $session['user_id'] === null) {
+                $_SESSION['pending_guest_chat_token'] = $token;
+            }
+            unset($_SESSION['chat_token']);
+        }
+
+        if ($userId !== null) {
+            $stmt = db()->prepare('SELECT * FROM chat_sessions WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+            $stmt->execute([$userId]);
+            $existing = $stmt->fetch();
+            if ($existing) {
+                $_SESSION['chat_token'] = $existing['session_token'];
+                return $existing;
             }
         }
 
@@ -39,6 +47,55 @@ class Chat
             'handed_to_staff' => 0,
             'status'          => 'open',
         ];
+    }
+
+    /** Chỉ gắn cuộc chat vãng lai được giữ trong phiên hiện tại sau khi khách đồng ý. */
+    public static function hasPendingGuestMessages(): bool
+    {
+        $token = $_SESSION['pending_guest_chat_token'] ?? '';
+        if ($token === '') return false;
+        $stmt = db()->prepare('SELECT 1 FROM chat_sessions s WHERE s.session_token = ? AND s.user_id IS NULL AND EXISTS (SELECT 1 FROM chat_messages m WHERE m.session_id = s.id) LIMIT 1');
+        $stmt->execute([$token]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /** Chỉ mời quét QR khi phiên vãng lai có đơn vẫn còn mã nhận hợp lệ. */
+    public static function hasPendingGuestClaim(): bool
+    {
+        $token = $_SESSION['pending_guest_chat_token'] ?? '';
+        if ($token === '') return false;
+        $stmt = db()->prepare("SELECT 1 FROM chat_sessions s JOIN reservation_chat_workflow w ON w.chat_session_id = s.id JOIN reservations r ON r.id = w.reservation_id WHERE s.session_token = ? AND s.user_id IS NULL AND r.user_id IS NULL AND r.status IN ('pending', 'confirmed') AND w.claim_hash IS NOT NULL AND w.claim_used_at IS NULL LIMIT 1");
+        $stmt->execute([$token]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public static function attachPendingGuest(int $userId): bool
+    {
+        $token = $_SESSION['pending_guest_chat_token'] ?? '';
+        if ($token === '') return false;
+        $stmt = db()->prepare('UPDATE chat_sessions SET user_id = ? WHERE session_token = ? AND user_id IS NULL');
+        $stmt->execute([$userId, $token]);
+        unset($_SESSION['pending_guest_chat_token']);
+        $attached = $stmt->rowCount() === 1;
+        if ($attached) $_SESSION['chat_token'] = $token;
+        return $attached;
+    }
+
+    /** Lịch sử của tài khoản bao gồm tất cả phiên; khách vãng lai chỉ xem phiên hiện tại. */
+    public static function timeline(?int $userId, int $sessionId, int $before = 0, int $after = 0, int $limit = 40): array
+    {
+        if ($before > 0) $after = 0;
+        $where = $userId !== null ? 's.user_id = :owner' : 's.id = :owner';
+        if ($before > 0) $where .= ' AND m.id < :cursor';
+        if ($after > 0) $where .= ' AND m.id > :cursor';
+        $order = $after > 0 ? 'ASC' : 'DESC';
+        $stmt = db()->prepare("SELECT m.id, m.sender, m.content, m.created_at FROM chat_messages m JOIN chat_sessions s ON s.id = m.session_id WHERE $where ORDER BY m.id $order LIMIT :lim");
+        $stmt->bindValue(':owner', $userId ?? $sessionId, PDO::PARAM_INT);
+        if ($before > 0 || $after > 0) $stmt->bindValue(':cursor', $before ?: $after, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', min(100, max(1, $limit)), PDO::PARAM_INT);
+        $stmt->execute();
+        $messages = $stmt->fetchAll();
+        return $after > 0 ? $messages : array_reverse($messages);
     }
 
     /** Cập nhật ngôn ngữ của phiên chat. */

@@ -140,11 +140,12 @@ $pageTitle = 'Hỗ trợ Chat & Đặt bàn';
                         <th>Thời gian</th>
                         <th>Nguồn</th>
                         <th>Trạng thái</th>
+                        <th>Xử lý</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($reservations)): ?>
-                        <tr><td colspan="8" class="text-muted text-center py-3">Chưa có đơn đặt bàn nào.</td></tr>
+                        <tr><td colspan="9" class="text-muted text-center py-3">Chưa có đơn đặt bàn nào.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($reservations as $r): ?>
                         <tr>
@@ -156,11 +157,39 @@ $pageTitle = 'Hỗ trợ Chat & Đặt bàn';
                             <td><?= e($r['reserved_at']) ?></td>
                             <td><span class="badge bg-info text-dark"><?= e($r['source']) ?></span></td>
                             <td><span class="badge bg-secondary"><?= e($r['status']) ?></span></td>
+                            <td>
+                                <?php if (in_array($r['status'], ['pending', 'confirmed'], true) && $r['chatbot_workflow_id']): ?>
+                                <form method="post" action="index.php?page=admin_chat" class="d-flex gap-1 flex-wrap">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="reservation_id" value="<?= (int) $r['id'] ?>">
+                                    <input type="text" name="reason" maxlength="255" placeholder="Lý do từ chối/hủy" aria-label="Lý do từ chối hoặc hủy">
+                                    <?php if ($r['status'] === 'pending'): ?>
+                                    <button class="btn btn-sm btn-success" name="action" value="approve_booking">Duyệt</button>
+                                    <button class="btn btn-sm btn-danger" name="action" value="reject_booking">Từ chối</button>
+                                    <?php else: ?>
+                                    <button class="btn btn-sm btn-danger" name="action" value="cancel_booking" onclick="return confirm('Chỉ hủy sau khi đã xác minh khách. Bạn xác nhận hủy đơn này?')">Hủy đơn</button>
+                                    <?php endif; ?>
+                                </form>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-header fw-semibold">Lịch sử xử lý đặt bàn</div>
+        <div class="table-responsive"><table class="table table-sm mb-0">
+            <thead><tr><th>Đơn</th><th>Thao tác</th><th>Người thực hiện</th><th>Thời gian</th><th>Lý do</th></tr></thead>
+            <tbody>
+            <?php foreach ($reservationActions as $action): ?>
+                <tr><td>#<?= (int) $action['reservation_id'] ?></td><td><?= e($action['action_name']) ?></td>
+                    <td><?= e($action['actor_name'] ?: 'Hệ thống') ?></td><td><?= e($action['created_at']) ?></td><td><?= e($action['reason'] ?? '') ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
     </div>
 
     <!-- Nhật ký thông báo Email gần đây -->
