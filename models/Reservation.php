@@ -265,6 +265,34 @@ class Reservation
         string $note = '',
         int $chatSessionId = 0
     ): array {
+        return self::createBooking($userId, $guestName, $guestPhone, $guestEmail, $partySize, $reservedAt, $note, 'chatbot', $chatSessionId);
+    }
+
+    /** Tạo đơn từ web; kết quả có cùng cấu trúc reservation như chatbot. */
+    public static function createFromWeb(
+        ?int $userId,
+        string $guestName,
+        string $guestPhone,
+        ?string $guestEmail,
+        int $partySize,
+        string $reservedAt,
+        string $note = ''
+    ): array {
+        return self::createBooking($userId, $guestName, $guestPhone, $guestEmail, $partySize, $reservedAt, $note, 'web', null);
+    }
+
+    /** Kiểm tra và ghi đơn trong cùng giao dịch cho cả web lẫn chatbot. */
+    private static function createBooking(
+        ?int $userId,
+        string $guestName,
+        string $guestPhone,
+        ?string $guestEmail,
+        int $partySize,
+        string $reservedAt,
+        string $note,
+        string $source,
+        ?int $chatSessionId
+    ): array {
         $guestName = trim($guestName);
         $guestPhone = trim($guestPhone);
         $guestEmail = $guestEmail !== null && trim($guestEmail) !== '' ? trim($guestEmail) : null;
@@ -275,11 +303,11 @@ class Reservation
         $dt = $validation['datetime'];
         $digits = preg_replace('/\D+/', '', $guestPhone);
         $normalizedTime = $dt->format('Y-m-d H:i:s');
-        if ($chatSessionId <= 0) return ['ok' => false, 'error' => 'Phiên chat không hợp lệ.'];
+        if ($source === 'chatbot' && $chatSessionId <= 0) return ['ok' => false, 'error' => 'Phiên chat không hợp lệ.'];
         $pdo = db();
         $pdo->beginTransaction();
         try {
-        // Serialize availability checks with other chatbot booking requests.
+        // Serialize availability checks across web and chatbot bookings.
         $pdo->query('SELECT id FROM dining_tables ORDER BY id FOR UPDATE')->fetchAll();
         $rate = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE) AND " . ($userId !== null ? 'user_id = ?' : "user_id IS NULL AND REGEXP_REPLACE(guest_phone, '[^0-9]', '') = ?"));
         $rate->execute([$userId ?? $digits]);
@@ -300,7 +328,7 @@ class Reservation
         $stmt = $pdo->prepare(
             "INSERT INTO reservations
                 (user_id, table_id, guest_name, guest_phone, guest_email, party_size, reserved_at, note, status, source)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'chatbot')"
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
         $stmt->execute([
             $userId,
@@ -312,11 +340,14 @@ class Reservation
             $normalizedTime,
             $note !== '' ? $note : null,
             $status,
+            $source,
         ]);
         $reservationId = (int) $pdo->lastInsertId();
-        $claimCode = $userId === null ? bin2hex(random_bytes(24)) : null;
-        $pdo->prepare('INSERT INTO reservation_chat_workflow (reservation_id, chat_session_id, claim_hash) VALUES (?, ?, ?)')
-            ->execute([$reservationId, $chatSessionId, $claimCode !== null ? hash('sha256', $claimCode) : null]);
+        $claimCode = $source === 'chatbot' && $userId === null ? bin2hex(random_bytes(24)) : null;
+        if ($source === 'chatbot') {
+            $pdo->prepare('INSERT INTO reservation_chat_workflow (reservation_id, chat_session_id, claim_hash) VALUES (?, ?, ?)')
+                ->execute([$reservationId, $chatSessionId, $claimCode !== null ? hash('sha256', $claimCode) : null]);
+        }
         $pdo->prepare('INSERT INTO reservation_action_log (reservation_id, actor_user_id, action_name, old_status, new_status) VALUES (?, NULL, ?, NULL, ?)')
             ->execute([$reservationId, $requiresReview ? 'submitted' : 'auto_confirmed', $status]);
         $pdo->commit();
@@ -366,7 +397,7 @@ class Reservation
         $pdo = db();
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT r.*, w.chat_session_id FROM reservations r JOIN reservation_chat_workflow w ON w.reservation_id=r.id WHERE r.id=? FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT r.*, w.chat_session_id FROM reservations r LEFT JOIN reservation_chat_workflow w ON w.reservation_id=r.id WHERE r.id=? FOR UPDATE');
             $stmt->execute([$reservationId]);
             $row = $stmt->fetch();
             $expected = $cancelConfirmed ? 'confirmed' : 'pending';
@@ -380,7 +411,9 @@ class Reservation
             $pdo->prepare('INSERT INTO reservation_action_log (reservation_id,actor_user_id,action_name,old_status,new_status,reason) VALUES (?,?,?,?,?,?)')
                 ->execute([$reservationId, $actorId, $approve ? 'approved' : ($cancelConfirmed ? 'cancelled' : 'rejected'), $expected, $status, $approve ? null : $reason]);
             $message = $approve ? "Đơn đặt bàn #{$reservationId} đã được nhân viên xác nhận." : ($cancelConfirmed ? "Đơn đặt bàn #{$reservationId} đã được nhân viên hủy. Lý do: {$reason}" : "Đơn đặt bàn #{$reservationId} đã bị từ chối. Lý do: {$reason}");
-            $pdo->prepare("INSERT INTO chat_messages (session_id,sender,content) VALUES (?,'staff',?)")->execute([$row['chat_session_id'], $message]);
+            if ($row['chat_session_id'] !== null) {
+                $pdo->prepare("INSERT INTO chat_messages (session_id,sender,content) VALUES (?,'staff',?)")->execute([$row['chat_session_id'], $message]);
+            }
             $pdo->commit();
             return ['ok' => true, 'message' => $message, 'email' => $row['guest_email']];
         } catch (Throwable $ex) {
