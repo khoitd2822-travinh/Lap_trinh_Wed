@@ -229,6 +229,8 @@ CREATE TABLE chat_messages (
     INDEX idx_chat_session (session_id, created_at)
 ) ENGINE=InnoDB;
 
+
+
 -- =====================================================
 -- DỮ LIỆU MẪU
 -- =====================================================
