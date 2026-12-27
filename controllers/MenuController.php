@@ -4,11 +4,11 @@ require_once __DIR__ . '/../models/Review.php';
 
 class MenuController
 {
-    /** Trang danh sách món. */
+        /** Trang danh sách món: lấy đủ món, việc lọc do JavaScript làm. */
     public static function index(): void
     {
         $categories = MenuItem::categories();
-        $items = MenuItem::search('', 0);
+        $items = MenuItem::allForCustomer();
         require __DIR__ . '/../views/customer/menu.php';
     }
 

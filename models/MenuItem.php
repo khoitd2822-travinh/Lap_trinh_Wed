@@ -113,4 +113,14 @@ class MenuItem
             description = ?, image_url = COALESCE(?, image_url) WHERE id = ?')
             ->execute([$name, $cat, $price, $desc, $image, $id]);
     }
+
+        /** Lấy tất cả món, kể cả món hết, cho trang thực đơn của khách. */
+    public static function allForCustomer(): array
+    {
+        $sql = 'SELECT m.*, c.name AS category_name
+                FROM menu_items m
+                JOIN categories c ON c.id = m.category_id
+                ORDER BY c.sort_order, c.id, m.name';
+        return db()->query($sql)->fetchAll();
+    }
 }
