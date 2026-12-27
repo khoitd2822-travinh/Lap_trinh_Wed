@@ -3,7 +3,7 @@
     <div class="container py-5">
         <h1 class="display-5 fw-bold"><?= e(config('app.name')) ?></h1>
         <p class="lead mb-4">Hương vị truyền thống, không gian ấm cúng, phục vụ tận tâm.</p>
-        <a href="#" class="btn btn-warning btn-lg me-2">Đặt bàn ngay</a>
+        <a href="<?= e(url('booking.php')) ?>" class="btn btn-warning btn-lg me-2">Đặt bàn ngay</a>
         <a href="#featured" class="btn btn-outline-light btn-lg">Xem món nổi bật</a>
     </div>
 </section>

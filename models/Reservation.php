@@ -7,9 +7,11 @@ class Reservation
         return db()->query('SELECT id, name, area, capacity, status FROM dining_tables ORDER BY capacity ASC, name ASC')->fetchAll();
     }
 
-    /** Tìm 1 bàn trống phù hợp (không trùng lịch trong vòng ±2 giờ, có thể bỏ qua 1 đơn cũ khi đổi lịch). */
-    public static function findAvailableTable(int $partySize, string $reservedAt, int $excludeReservationId = 0): ?array
-    {
+    /** Web và chatbot dùng cùng quy tắc về sức chứa, bảo trì và lịch cách nhau dưới 120 phút. */
+    private static function matchingTables(
+        int $partySize, string $reservedAt, string $area, ?int $tableId,
+        int $excludeReservationId, bool $firstOnly
+    ): PDOStatement {
         $sql = "SELECT t.*
                 FROM dining_tables t
                 WHERE t.status <> 'maintenance'
@@ -21,15 +23,33 @@ class Reservation
                         AND r.id <> :exclude_id
                         AND r.status IN ('pending', 'confirmed')
                         AND ABS(TIMESTAMPDIFF(MINUTE, r.reserved_at, :res_time)) < 120
-                  )
-                ORDER BY t.capacity ASC, t.name ASC
-                LIMIT 1";
+                  )";
+        if ($area !== '') $sql .= ' AND t.area = :area';
+        if ($tableId !== null) $sql .= ' AND t.id = :table_id';
+        $sql .= ' ORDER BY t.capacity ASC, t.name ASC';
+        if ($firstOnly) $sql .= ' LIMIT 1';
         $stmt = db()->prepare($sql);
         $stmt->bindValue(':party', $partySize, PDO::PARAM_INT);
         $stmt->bindValue(':exclude_id', $excludeReservationId, PDO::PARAM_INT);
         $stmt->bindValue(':res_time', $reservedAt);
+        if ($area !== '') $stmt->bindValue(':area', $area);
+        if ($tableId !== null) $stmt->bindValue(':table_id', $tableId, PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->fetch() ?: null;
+        return $stmt;
+    }
+
+    /** Chỉ xem lịch sau khi validateSlot, chưa giữ bàn. */
+    public static function availableTables(int $partySize, string $reservedAt, string $area = ''): array
+    {
+        return self::matchingTables($partySize, $reservedAt, $area, null, 0, false)->fetchAll();
+    }
+
+    public static function findAvailableTable(
+        int $partySize, string $reservedAt, int $excludeReservationId = 0,
+        string $area = '', ?int $tableId = null
+    ): ?array {
+        return self::matchingTables($partySize, $reservedAt, $area, $tableId, $excludeReservationId, true)
+            ->fetch() ?: null;
     }
 
     /** Đổi lịch / đổi số khách cho 1 đơn đặt bàn qua chatbot (cần khớp mã đơn + SĐT). */
@@ -201,7 +221,8 @@ class Reservation
             return ['ok' => false, 'code' => 'invalid_email', 'error' => 'Vui lòng cung cấp email hợp lệ để nhà hàng liên hệ.'];
         }
         $digits = preg_replace('/\D+/', '', $guestPhone);
-        if (strlen($guestPhone) > 20 || strlen($digits) < 8 || strlen($digits) > 15) {
+        if (strlen($guestPhone) > 20 || strlen($digits) < 8 || strlen($digits) > 15
+            || !preg_match('/^\+?[0-9 ().-]+$/D', $guestPhone)) {
             return ['ok' => false, 'code' => 'invalid_phone', 'error' => 'Số điện thoại không hợp lệ (cần 8–15 chữ số).'];
         }
         return self::validateSlot($partySize, $reservedAt);
@@ -276,9 +297,17 @@ class Reservation
         ?string $guestEmail,
         int $partySize,
         string $reservedAt,
-        string $note = ''
+        string $note = '',
+        ?int $tableId = null,
+        string $area = ''
     ): array {
-        return self::createBooking($userId, $guestName, $guestPhone, $guestEmail, $partySize, $reservedAt, $note, 'web', null);
+        return self::createBooking($userId, $guestName, $guestPhone, $guestEmail, $partySize, $reservedAt, $note, 'web', null, $tableId, $area);
+    }
+
+    /** Lấy khóa theo cùng thứ tự khi tạo và duyệt, trước khi đọc lịch. */
+    private static function lockTables(PDO $pdo): void
+    {
+        $pdo->query('SELECT id FROM dining_tables ORDER BY id FOR UPDATE')->fetchAll();
     }
 
     /** Kiểm tra và ghi đơn trong cùng giao dịch cho cả web lẫn chatbot. */
@@ -291,7 +320,9 @@ class Reservation
         string $reservedAt,
         string $note,
         string $source,
-        ?int $chatSessionId
+        ?int $chatSessionId,
+        ?int $tableId = null,
+        string $area = ''
     ): array {
         $guestName = trim($guestName);
         $guestPhone = trim($guestPhone);
@@ -307,8 +338,7 @@ class Reservation
         $pdo = db();
         $pdo->beginTransaction();
         try {
-        // Serialize availability checks across web and chatbot bookings.
-        $pdo->query('SELECT id FROM dining_tables ORDER BY id FOR UPDATE')->fetchAll();
+        self::lockTables($pdo);
         $rate = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE) AND " . ($userId !== null ? 'user_id = ?' : "user_id IS NULL AND REGEXP_REPLACE(guest_phone, '[^0-9]', '') = ?"));
         $rate->execute([$userId ?? $digits]);
         if ((int) $rate->fetchColumn() >= 3) {
@@ -320,7 +350,8 @@ class Reservation
         $overlapCount = (int) $overlap->fetchColumn();
         $requiresReview = $userId === null || $overlapCount > 0;
         $status = $requiresReview ? 'pending' : 'confirmed';
-        $table = self::findAvailableTable($partySize, $normalizedTime);
+        // Kiểm tra đúng bàn đã chọn sau khi lấy khóa. Không tự đổi sang bàn khác.
+        $table = self::findAvailableTable($partySize, $normalizedTime, 0, $area, $tableId);
         if (!$table) {
             $pdo->rollBack();
             return ['ok' => false, 'code' => 'no_table', 'error' => 'Hiện không còn bàn trống phù hợp vào khung giờ đó.'];
@@ -374,6 +405,32 @@ class Reservation
         ];
     }
 
+    /** Lấy dư một dòng để biết còn trang sau hay không. */
+    public static function adminPage(string $date, string $status, int $page): array
+    {
+        $limit = 20;
+        $where = [];
+        $args = [];
+        if ($date !== '') {
+            $where[] = 'r.reserved_at >= ? AND r.reserved_at < ?';
+            $args[] = $date . ' 00:00:00';
+            $args[] = (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d 00:00:00');
+        }
+        if ($status !== '') {
+            $where[] = 'r.status = ?';
+            $args[] = $status;
+        }
+        $sql = 'SELECT r.*, t.name AS table_name, t.area AS table_area
+                FROM reservations r JOIN dining_tables t ON t.id = r.table_id';
+        if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
+        $sql .= " ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT " . ($limit + 1)
+              . ' OFFSET ' . ((max(1, $page) - 1) * $limit);
+        $stmt = db()->prepare($sql);
+        $stmt->execute($args);
+        $rows = $stmt->fetchAll();
+        return ['rows' => array_slice($rows, 0, $limit), 'hasNext' => count($rows) > $limit];
+    }
+
     /** Lấy danh sách đặt bàn gần nhất (cho trang quản lý chat). */
     public static function recent(int $limit = 15): array
     {
@@ -397,6 +454,7 @@ class Reservation
         $pdo = db();
         $pdo->beginTransaction();
         try {
+            if ($approve) self::lockTables($pdo);
             $stmt = $pdo->prepare('SELECT r.*, w.chat_session_id FROM reservations r LEFT JOIN reservation_chat_workflow w ON w.reservation_id=r.id WHERE r.id=? FOR UPDATE');
             $stmt->execute([$reservationId]);
             $row = $stmt->fetch();
@@ -404,6 +462,17 @@ class Reservation
             if (!$row || $row['status'] !== $expected) {
                 $pdo->rollBack();
                 return ['ok' => false, 'error' => 'Trạng thái đơn đã thay đổi; vui lòng tải lại.'];
+            }
+            if ($approve) {
+                // Bàn có thể chuyển sang bảo trì hoặc giảm sức chứa trong lúc chờ.
+                // Bỏ qua chính đơn này khi kiểm tra trùng lịch, không tự đổi bàn.
+                $table = self::findAvailableTable(
+                    (int) $row['party_size'], $row['reserved_at'], $reservationId, '', (int) $row['table_id']
+                );
+                if (!$table) {
+                    $pdo->rollBack();
+                    return ['ok' => false, 'error' => 'Chưa thể xác nhận. Bàn đang bảo trì, thiếu chỗ hoặc trùng lịch. Hãy kiểm tra lại bàn và liên hệ khách.'];
+                }
             }
             $status = $approve ? 'confirmed' : 'cancelled';
             $pdo->prepare('UPDATE reservations SET status=? WHERE id=?')->execute([$status, $reservationId]);
